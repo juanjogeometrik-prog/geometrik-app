@@ -195,6 +195,12 @@ body.solo #stage{order:0}
 .sh-h{font-size:12.5px;color:var(--mut);margin:6px 0 4px;line-height:1.4}.sh-acts{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px}
 .sh-back{margin-right:auto}
 #tabs{display:none}
+.hcl{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}.hcli{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font:inherit;color:var(--ink);cursor:pointer;min-height:68px}.hcli:hover{border-color:var(--acc)}.hcli .hav{grid-row:span 3}.hcli b{font:700 15px Jost,system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hcli small{color:var(--mut);font-size:12.5px}.hcli .ha{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hcli.add{border-style:dashed}.hcli.un{background:transparent}
+.hav{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:50%;background:color-mix(in srgb,var(--acc) 18%,var(--card));color:var(--acc);font:800 15px Jost,system-ui}.hav.big{width:58px;height:58px;font-size:20px}
+.hch{display:flex;align-items:center;gap:14px;margin:10px 0 4px}.hch h2{margin:0!important}.hch>div{flex:1;min-width:0}.hmeta{color:var(--mut);font-size:13.5px;margin:3px 0 0}
+.hq{width:100%;font-size:16px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin:0 0 12px}.hform{max-width:560px}.hform .f{display:flex;flex-direction:column;gap:4px;margin-top:10px;font-weight:700;font-size:13px}.hform input,.hform textarea{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}.hform .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hpb select{flex:1;font:inherit;font-size:14px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+@media (max-width:640px){.hcl{grid-template-columns:1fr}.hform .row{grid-template-columns:1fr}}
 #home{display:none;position:fixed;inset:0;z-index:70;background:var(--bg);overflow:auto;padding:0 0 30px}#home.on{display:block}
 #home .htop{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:10px 18px;background:var(--card);border-bottom:1px solid var(--line)}#home .htop img{height:34px}#home .hsp{flex:1}
 #home .btn.dark{background:var(--ink);color:var(--card);border-color:var(--ink);font-weight:700}
@@ -1858,9 +1864,9 @@ const lset=(k,v)=>{try{localStorage.setItem(k,v);return true;}catch(e){return fa
 const newPid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function bumpLocal(k){LUPD[k]=Date.now();lset(SUPD,JSON.stringify(LUPD));return LUPD[k];}
 function saveIdx(){lset(PIDX,JSON.stringify(PROJ));}
-function projMeta(){let m=PROJ.find(p=>p.id===S.pid);if(!m){m={id:S.pid};PROJ.unshift(m);}Object.assign(m,{name:S.name||'Proyecto',upd:S.upd||Date.now(),rooms:S.rooms.length});delete m.del;saveIdx();return m;}
+function projMeta(){let m=PROJ.find(p=>p.id===S.pid);if(!m){m={id:S.pid};PROJ.unshift(m);}Object.assign(m,{name:S.name||'Proyecto',upd:S.upd||Date.now(),rooms:S.rooms.length,client:S.client||null});delete m.del;saveIdx();return m;}
 function persistProject(){if(!S.pid)S.pid=newPid();if(!S.name)S.name='Proyecto';const j=JSON.stringify(S);lset(PKEY(S.pid),j);projMeta();
- if(j.length<240000)cloudPut('p_'+S.pid,{name:S.name,upd:S.upd||Date.now(),rooms:S.rooms.length,json:j});else{CL.big=true;syncUI();}}
+ if(j.length<240000)cloudPut('p_'+S.pid,{name:S.name,upd:S.upd||Date.now(),rooms:S.rooms.length,client:S.client||null,json:j});else{CL.big=true;syncUI();}}
 // nube
 const CL={db:null,uid:null,first:false,docs:{},err:null,ok:0,big:false};const WQ={},WT={},WB={};
 function cloudCol(){return CL.db.collection('data/users/'+CL.uid);}
@@ -1874,11 +1880,12 @@ function onCloud(snap){
  for(const[id,d]of Object.entries(D)){if(!id.startsWith('p_'))continue;const pid=id.slice(2);let m=PROJ.find(p=>p.id===pid);
   if(d.del){if(m&&!(m.upd>d.upd)){PROJ=PROJ.filter(p=>p.id!==pid);try{localStorage.removeItem(PKEY(pid));}catch(e){}}continue;}
   if(!m){m={id:pid,name:d.name,upd:0,rooms:d.rooms};PROJ.push(m);}
-  if(d.upd>(m.upd||0)){m.name=d.name;m.upd=d.upd;m.rooms=d.rooms;lset(PKEY(pid),d.json);
+  if(d.upd>(m.upd||0)){m.name=d.name;m.upd=d.upd;m.rooms=d.rooms;m.client=d.client||null;lset(PKEY(pid),d.json);
    if(S&&S.pid===pid&&!(S.upd>d.upd)){try{const n=migrate(JSON.parse(d.json));S=n;hist=[];hi=-1;sel=null;roomSel=false;inval();UD=null;loadUD();afterLoad();pushHist();toast('Proyecto actualizado desde otro dispositivo');}catch(e){}}}}
  saveIdx();
  // favoritos, estudio y catálogos
  if(D.favs&&D.favs.upd>(LUPD.favs||0)){FAV=D.favs.list||[];lset(FAVK,JSON.stringify(FAV));if(D.favs.refs){FAVR=D.favs.refs;lset(FAVRK,JSON.stringify(FAVR));}LUPD.favs=D.favs.upd;applyFav();renderCat();}
+ if(D.clients&&D.clients.upd>(LUPD.cli||0)){CLI=D.clients.list||[];lset(CLK,JSON.stringify(CLI));LUPD.cli=D.clients.upd;if($('#home').classList.contains('on'))renderHome();}
  if(D.studio&&D.studio.upd>(LUPD.stu||0)){STU=Object.assign({},STU,D.studio.data||{});lset(STK,JSON.stringify(STU));LUPD.stu=D.studio.upd;}
  if(D.cats&&D.cats.upd>(LUPD.cats||0)){MFR=D.cats.MFR||{};lset(CKEY,JSON.stringify(MFR));LUPD.cats=D.cats.upd;applyCatalogs();renderCat();}
  let frCh=false;for(const[id,d]of Object.entries(D)){if(!id.startsWith('fr_'))continue;const fid=id.slice(3);if(d.del){if(FR[fid]){delete FR[fid];frCh=true;}}else if(!FR[fid]&&d.src){FR[fid]={n:d.n,src:d.src};frCh=true;}}
@@ -3648,7 +3655,7 @@ $('#hRender').addEventListener('click',()=>{if(!has3)return toast('La vista 3D n
 $('#hPrint').addEventListener('click',()=>openPrint());
 $('#pTitle').addEventListener('input',e=>{if(!S)return;S.name=e.target.value.slice(0,60)||'Proyecto';try{$('#pName').value=S.name;}catch(_){}clearTimeout(window.__tt);window.__tt=setTimeout(()=>{save();try{renderProjects();}catch(_){}},500);});
 $('#pTitle').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur();});
-function titleUI(){try{layersBtnUI();}catch(e){}const t=$('#pTitle');if(t&&document.activeElement!==t)t.value=(S&&S.name)||'';const st=$('#saveSt');if(st&&S){const hh=new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});st.textContent=(typeof CL!=='undefined'&&CL.db&&!CL.dead?'Guardado en tu cuenta · ':'Guardado en este dispositivo · ')+hh;}}
+function titleUI(){try{layersBtnUI();}catch(e){}const t=$('#pTitle');if(t&&document.activeElement!==t)t.value=(S&&S.name)||'';const st=$('#saveSt');if(st&&S){const hh=new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});st.textContent=(typeof cliOf==='function'&&cliOf(S.client)?cliOf(S.client).name+' · ':'')+(typeof CL!=='undefined'&&CL.db&&!CL.dead?'Guardado en tu cuenta · ':'Guardado en este dispositivo · ')+hh;}}
 
 /* ---------- Cotas a pared editables: toca la medida y escribe la nueva distancia ---------- */
 let DISTL=[];
@@ -3673,39 +3680,81 @@ function mini3D(){const cv=$('#mini3d');if(!cv||view!=='2d'||!R3)return;try{cons
  const old=re.getSize(new THREE.Vector2()),pr=re.getPixelRatio();re.setPixelRatio(1);re.setSize(cv.width,cv.height,false);re.render(sc,cam);const g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);g.drawImage(re.domElement,0,0,cv.width,cv.height);
  re.setPixelRatio(pr);re.setSize(old.x,old.y,false);R3.box.visible=bx;S.wallMode=prevWM;}catch(e){console.warn(e);}}
 $('#mini3d').addEventListener('click',()=>setView('3d'));$('#miniX').addEventListener('click',e=>{e.stopPropagation();MINIOFF=true;try{localStorage.setItem('gk-mini','0');}catch(_){}$('#miniW').style.display='none';toast('Vista 3D pequeña oculta. Para volver a verla: menú ☰ → Vista 3D pequeña');});
-/* ---------- Inicio: crear proyecto y proyectos recientes ---------- */
-let HOMEALL=false,HOMEMORE=null;
+/* ---------- Clientes: ficha y carpeta de proyectos ---------- */
+const CLK='gk-clients';let CLI=[];try{CLI=JSON.parse(localStorage.getItem(CLK)||'[]')||[];}catch(e){CLI=[];}
+function saveCli(){lset(CLK,JSON.stringify(CLI));const u=bumpLocal('cli');cloudPut('clients',{upd:u,list:CLI});}
+const cliOf=id=>CLI.find(c=>c.id===id&&!c.del);
+const cliProjects=id=>PROJ.filter(p=>!p.del&&(id?p.client===id:!p.client||!cliOf(p.client)));
+function setClient(cid){S.client=cid||null;const c=cliOf(cid);if(c){const P=PRI();if(!P.prom)P.prom=c.name;if(!P.tel&&c.tel)P.tel=c.tel;if(!P.calle&&c.addr)P.calle=c.addr;}S.upd=Date.now();commit();titleUI();}
+/* ---------- Inicio: clientes, carpetas y proyectos ---------- */
+let HOMEALL=false,HOMEMORE=null,HOMEC=null,HQ='',HPICK=null,HFORM=null,HMOVE=null;
 function relT(t){if(!t)return'';const s=(Date.now()-t)/1000;if(s<60)return'hace un momento';if(s<3600)return'hace '+Math.round(s/60)+' min';if(s<86400)return'hace '+Math.round(s/3600)+' h';const d=Math.round(s/86400);return d===1?'hace 1 día':d<30?'hace '+d+' días':new Date(t).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'});}
 function projThumb(cv,P){const g=cv.getContext('2d'),W=cv.width,H=cv.height;g.clearRect(0,0,W,H);const R=(P&&P.rooms)||[];if(!R.length){g.strokeStyle='#cbbfa9';g.setLineDash([6,5]);g.lineWidth=2;g.strokeRect(W*.3,H*.25,W*.4,H*.5);return;}
  let X0=1e9,X1=-1e9,Z0=1e9,Z1=-1e9;for(const r of R){const b=rb(r);X0=Math.min(X0,b.x0);X1=Math.max(X1,b.x1);Z0=Math.min(Z0,b.z0);Z1=Math.max(Z1,b.z1);}
  const k=Math.min((W-28)/(X1-X0+.5),(H-24)/(Z1-Z0+.5)),ox=(W-(X1-X0)*k)/2-X0*k,oz=(H-(Z1-Z0)*k)/2-Z0*k,t=Math.max(2,.22*k);
  g.fillStyle='#3a3f44';for(const r of R){const b=rb(r);g.fillRect(ox+b.x0*k-t,oz+b.z0*k-t,(b.x1-b.x0)*k+2*t,(b.z1-b.z0)*k+2*t);}
  for(const r of R){const b=rb(r);g.fillStyle=r.fc||'#c9b08f';g.fillRect(ox+b.x0*k,oz+b.z0*k,(b.x1-b.x0)*k,(b.z1-b.z0)*k);}}
-function renderHome(){const list=PROJ.filter(p=>!p.del).sort((a,b)=>(b.upd||0)-(a.upd||0)),show=HOMEALL?list:list.slice(0,8);
- $('#homeIn').innerHTML=`<section><h2>Crear un nuevo proyecto</h2><div class="hcards">
+const ini=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+function projCard(p){return`<div class="hp${p.id===S.pid?' cur':''}"><canvas width="320" height="190" data-th="${esc(p.id)}"></canvas><div class="hpi"><b title="${esc(p.name||'Proyecto')}">${esc(p.name||'Proyecto')}</b><small>${relT(p.upd)} · ${p.rooms||0} estancia${p.rooms===1?'':'s'}${!HOMEC&&cliOf(p.client)?' · '+esc(cliOf(p.client).name):''}${p.id===S.pid?' · abierto':''}</small></div>
+ <div class="hpb">${HOMEMORE===p.id?(HMOVE===p.id?`<select data-hmv="${esc(p.id)}" aria-label="Mover a cliente"><option value="">Elige cliente…</option>${CLI.filter(c=>!c.del).sort((a,b)=>a.name.localeCompare(b.name,'es')).map(c=>`<option value="${esc(c.id)}"${p.client===c.id?' disabled':''}>${esc(c.name)}</option>`).join('')}<option value="-">Sin asignar</option></select><button class="btn" data-hm="">✕</button>`:`<button class="btn" data-hd="${esc(p.id)}">Duplicar</button><button class="btn" data-hmov="${esc(p.id)}">Mover</button><button class="btn warn" data-hx="${esc(p.id)}">${delArm===p.id?'¿Seguro?':'Borrar'}</button><button class="btn" data-hm="">✕</button>`):`<button class="btn pri" data-ho="${esc(p.id)}">Abrir</button><button class="btn" data-hm="${esc(p.id)}" aria-label="Más opciones">⋯</button>`}</div></div>`;}
+function createCards(c){return`<div class="hcards">
   <button class="hcard pri" data-h="imp"><span class="hico">⇪</span><b>Subir plano de planta <em>Preferido</em></b><small>PDF, imagen, DXF o DWG. Ajustas la escala y las estancias se detectan solas.</small></button>
-  <div class="hcard"><span class="hico">✎</span><b>Dibujar desde cero</b><small>Planta vacía para dibujar las estancias a tu manera.</small><div class="hbtns"><button class="btn pri" data-h="poly">Trazar paredes</button><button class="btn" data-h="rect">Rectángulo, L o T</button></div></div></div></section>
- <section><div class="hsh"><h2>Proyectos recientes</h2>${list.length>8?`<button class="lnk" data-h="all">${HOMEALL?'Ver menos':'Ver todos ('+list.length+')'}</button>`:''}</div>
-  <div class="hgrid">${show.map(p=>`<div class="hp${p.id===S.pid?' cur':''}"><canvas width="320" height="190" data-th="${esc(p.id)}"></canvas><div class="hpi"><b title="${esc(p.name||'Proyecto')}">${esc(p.name||'Proyecto')}</b><small>${relT(p.upd)} · ${p.rooms||0} estancia${p.rooms===1?'':'s'}${p.id===S.pid?' · abierto':''}</small></div>
-   <div class="hpb">${HOMEMORE===p.id?`<button class="btn" data-hd="${esc(p.id)}">Duplicar</button><button class="btn warn" data-hx="${esc(p.id)}">${delArm===p.id?'¿Seguro?':'Borrar'}</button><button class="btn" data-hm="">✕</button>`:`<button class="btn pri" data-ho="${esc(p.id)}">Abrir</button><button class="btn" data-hm="${esc(p.id)}" aria-label="Más opciones">⋯</button>`}</div></div>`).join('')||'<p class="note">Aún no hay proyectos. Empieza subiendo un plano o dibujando desde cero.</p>'}</div></section>
- <p class="note hfoot">¿Quieres ver cómo funciona? <button class="lnk" data-h="tpl">Abrir un proyecto de ejemplo</button></p>`;
+  <div class="hcard"><span class="hico">✎</span><b>Dibujar desde cero</b><small>Planta vacía para dibujar las estancias a tu manera.</small><div class="hbtns"><button class="btn pri" data-h="poly">Trazar paredes</button><button class="btn" data-h="rect">Rectángulo, L o T</button></div></div></div>`;}
+function renderHome(){const box=$('#homeIn');
+ if(HFORM){const c=HFORM.id?cliOf(HFORM.id)||{}:{};box.innerHTML=`<section class="hform"><button class="lnk" data-h="fback">← Volver</button><h2>${HFORM.id?'Ficha del cliente':'Nuevo cliente'}</h2>
+  <label class="f">Nombre y apellidos o empresa *<input id="cfN" value="${esc(c.name||'')}" autocomplete="off"></label>
+  <div class="row"><label class="f">Teléfono<input id="cfT" type="tel" value="${esc(c.tel||'')}"></label><label class="f">Email<input id="cfE" type="email" value="${esc(c.email||'')}"></label></div>
+  <label class="f">Dirección de la obra<input id="cfA" value="${esc(c.addr||'')}"></label><label class="f">Notas<textarea id="cfO" rows="3">${esc(c.notes||'')}</textarea></label>
+  <div class="btns" style="margin-top:12px"><button class="btn pri" data-h="fsave">Guardar</button>${HFORM.id?`<button class="btn warn" data-h="fdel">${delArm==='c'+HFORM.id?'¿Seguro? Sus proyectos pasan a «Sin asignar»':'Borrar cliente'}</button>`:''}</div>
+  <p class="note">Los datos del cliente se guardan en este dispositivo y salen en el cajetín de los planos.</p></section>`;setTimeout(()=>{const i=$('#cfN');if(i&&!i.value)i.focus();},50);return;}
+ if(HPICK){const L=CLI.filter(c=>!c.del).sort((a,b)=>(b.upd||0)-(a.upd||0));box.innerHTML=`<section class="hform"><button class="lnk" data-h="pback">← Volver</button><h2>¿Para qué cliente es el proyecto?</h2>
+  <div class="hcl">${L.map(c=>`<button class="hcli" data-pk="${esc(c.id)}"><span class="hav">${esc(ini(c.name))}</span><b>${esc(c.name)}</b><small>${cliProjects(c.id).length} proyecto${cliProjects(c.id).length===1?'':'s'}</small></button>`).join('')}
+  <button class="hcli add" data-h="pnew"><span class="hav">＋</span><b>Nuevo cliente</b><small>Crear la ficha</small></button><button class="hcli" data-pk="-"><span class="hav">–</span><b>Sin cliente</b><small>Lo asignas más tarde</small></button></div></section>`;return;}
+ if(HOMEC){const c=HOMEC==='-'?null:cliOf(HOMEC);if(HOMEC!=='-'&&!c){HOMEC=null;return renderHome();}const L=cliProjects(c?c.id:null).sort((a,b)=>(b.upd||0)-(a.upd||0));
+  box.innerHTML=`<section><button class="lnk" data-h="cback">← Todos los clientes</button><div class="hch"><span class="hav big">${c?esc(ini(c.name)):'–'}</span><div><h2>${c?esc(c.name):'Sin asignar'}</h2>${c?`<p class="hmeta">${[c.tel,c.email,c.addr].filter(Boolean).map(esc).join(' · ')||'Sin datos de contacto'}</p>${c.notes?`<p class="hmeta">${esc(c.notes)}</p>`:''}`:'<p class="hmeta">Proyectos sin cliente. Ábrelos y usa «⋯ → Mover» para asignarlos.</p>'}</div>${c?`<button class="btn" data-h="cedit">Editar ficha</button>`:''}</div></section>
+  <section><h2>${c?'Nuevo proyecto para '+esc(c.name):'Nuevo proyecto'}</h2>${createCards(c)}</section>
+  <section><h2>Proyectos (${L.length})</h2><div class="hgrid">${L.map(projCard).join('')||'<p class="note">Este cliente aún no tiene proyectos.</p>'}</div></section>`;}
+ else{const q=HQ.trim().toLowerCase(),all=CLI.filter(c=>!c.del),L=all.filter(c=>!q||[c.name,c.tel,c.email,c.addr].some(v=>String(v||'').toLowerCase().includes(q))).map(c=>({c,P:cliProjects(c.id)})).sort((a,b)=>Math.max(b.c.upd||0,...b.P.map(p=>p.upd||0))-Math.max(a.c.upd||0,...a.P.map(p=>p.upd||0))),un=cliProjects(null),rec=PROJ.filter(p=>!p.del).sort((a,b)=>(b.upd||0)-(a.upd||0)).slice(0,4);
+  box.innerHTML=`<section><h2>Crear un nuevo proyecto</h2>${createCards(null)}</section>
+  <section><div class="hsh"><h2>Clientes</h2><button class="btn pri" data-h="cnew">＋ Nuevo cliente</button></div>${all.length>3||q?`<input class="hq" id="hQ" type="search" placeholder="Buscar cliente por nombre, teléfono o dirección" value="${esc(HQ)}">`:''}
+   <div class="hcl">${L.map(({c,P})=>`<button class="hcli" data-hc="${esc(c.id)}"><span class="hav">${esc(ini(c.name))}</span><b>${esc(c.name)}</b><small>${P.length} proyecto${P.length===1?'':'s'}${P.length?' · '+relT(Math.max(...P.map(p=>p.upd||0))):''}</small>${c.addr?`<small class="ha">${esc(c.addr)}</small>`:''}</button>`).join('')}
+   ${!q&&un.length?`<button class="hcli un" data-hc="-"><span class="hav">–</span><b>Sin asignar</b><small>${un.length} proyecto${un.length===1?'':'s'}</small></button>`:''}</div>${!all.length?'<p class="note">Crea la ficha de tu primer cliente y guarda dentro sus proyectos.</p>':''}${q&&!L.length?'<p class="note">Ningún cliente coincide con la búsqueda.</p>':''}</section>
+  ${rec.length?`<section><h2>Proyectos recientes</h2><div class="hgrid">${rec.map(projCard).join('')}</div></section>`:''}
+  <p class="note hfoot">¿Quieres ver cómo funciona? <button class="lnk" data-h="tpl">Abrir un proyecto de ejemplo</button></p>`;
+  const qi=$('#hQ');if(qi){qi.oninput=()=>{HQ=qi.value;const pos=qi.selectionStart;renderHome();const n=$('#hQ');if(n){n.focus();try{n.setSelectionRange(pos,pos);}catch(_){}}};}}
  $$('#homeIn canvas[data-th]').forEach(cv=>{let P=null;try{P=readProject(cv.dataset.th);}catch(e){}projThumb(cv,P);});}
-function openHome(){HOMEMORE=null;delArm=null;if(DR)drawEnd();renderHome();$('#home').classList.add('on');}
+function openHome(cid){HOMEMORE=null;HMOVE=null;delArm=null;HPICK=null;HFORM=null;if(cid!==undefined)HOMEC=cid;if(DR)drawEnd();renderHome();$('#home').classList.add('on');$('#home').scrollTop=0;}
 function closeHome(){$('#home').classList.remove('on');}
 function newEmpty(name){blank();S.rooms=[];S.objs=[];S.name=name||'Proyecto nuevo';inval();rebuildAll();redraw();commit();titleUI();}
+function startNew(kind,cid){const c=cid&&cid!=='-'?cliOf(cid):null;newEmpty(c?'Proyecto '+c.name:'Proyecto nuevo');if(c)setClient(c.id);closeHome();setStep('plan');
+ if(kind==='imp')$('#planIn').click();else{drawStart(kind==='rect'?'rect':'poly');toast((c?'Proyecto nuevo para '+c.name:'Proyecto nuevo')+': dibuja la primera estancia');}}
+$('#home').addEventListener('change',e=>{const s=e.target.closest('[data-hmv]');if(!s||!s.value)return;const id=s.dataset.hmv,cid=s.value==='-'?null:s.value;
+ if(id===S.pid)setClient(cid);else{const P=readProject(id);if(P){P.client=cid;P.upd=Date.now();lset(PKEY(id),JSON.stringify(P));cloudPut('p_'+id,{name:P.name,upd:P.upd,rooms:(P.rooms||[]).length,json:JSON.stringify(P)});}}
+ const m=PROJ.find(p=>p.id===id);if(m){m.client=cid;m.upd=Date.now();saveIdx();}HOMEMORE=null;HMOVE=null;renderHome();toast('Proyecto movido a '+(cid?cliOf(cid).name:'«Sin asignar»'));});
 $('#home').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(d.h==='imp'){newEmpty('Proyecto nuevo');closeHome();setStep('plan');$('#planIn').click();return;}
- if(d.h==='poly'||d.h==='rect'){newEmpty('Proyecto nuevo');closeHome();setStep('plan');drawStart(d.h);toast('Proyecto nuevo: dibuja la primera estancia');return;}
- if(d.h==='new'){newEmpty('Proyecto nuevo');closeHome();setStep('plan');drawStart('poly');return;}
+ if(d.h==='imp'||d.h==='poly'||d.h==='rect'||d.h==='new'){const kind=d.h==='new'?'poly':d.h;if(HOMEC){startNew(kind,HOMEC);return;}HPICK={kind};renderHome();return;}
+ if(d.pk){const k=HPICK.kind;HPICK=null;startNew(k,d.pk);return;}
+ if(d.h==='pnew'){HFORM={after:HPICK};HPICK=null;renderHome();return;}
+ if(d.h==='pback'){HPICK=null;renderHome();return;}
+ if(d.h==='cnew'){HFORM={};delArm=null;renderHome();return;}
+ if(d.h==='cedit'){HFORM={id:HOMEC};delArm=null;renderHome();return;}
+ if(d.h==='fback'){const a=HFORM&&HFORM.after;HFORM=null;HPICK=a||null;renderHome();return;}
+ if(d.h==='fsave'){const n=$('#cfN').value.trim();if(!n){toast('Escribe el nombre del cliente');$('#cfN').focus();return;}const v={name:n,tel:$('#cfT').value.trim(),email:$('#cfE').value.trim(),addr:$('#cfA').value.trim(),notes:$('#cfO').value.trim(),upd:Date.now()};
+  let c=HFORM.id&&cliOf(HFORM.id);if(c)Object.assign(c,v);else{c=Object.assign({id:'c'+newPid()},v);CLI.push(c);}saveCli();const after=HFORM.after;HFORM=null;
+  if(after){startNew(after.kind,c.id);return;}HOMEC=c.id;renderHome();toast('Cliente guardado');return;}
+ if(d.h==='fdel'){const id=HFORM.id;if(delArm!=='c'+id){delArm='c'+id;renderHome();return;}delArm=null;const c=cliOf(id);if(c){c.del=true;c.upd=Date.now();}for(const p of PROJ)if(p.client===id)p.client=null;saveIdx();if(S.client===id){S.client=null;commit();}saveCli();HFORM=null;HOMEC=null;renderHome();toast('Cliente borrado');return;}
+ if(d.hc){HOMEC=d.hc;HOMEMORE=null;renderHome();$('#home').scrollTop=0;return;}
+ if(d.h==='cback'){HOMEC=null;HOMEMORE=null;renderHome();return;}
  if(d.h==='all'){HOMEALL=!HOMEALL;renderHome();return;}
  if(d.h==='tpl'){closeHome();$('#menuBtn').click();setTimeout(()=>{const t=$('#tpls');if(t)t.scrollIntoView({block:'center'});},120);return;}
  if(d.h==='close'){closeHome();return;}
  if(d.ho){if(d.ho!==S.pid)openProject(d.ho);closeHome();return;}
- if(d.hm!==undefined){HOMEMORE=d.hm||null;delArm=null;renderHome();return;}
+ if(d.hm!==undefined){HOMEMORE=d.hm||null;HMOVE=null;delArm=null;renderHome();return;}
+ if(d.hmov){HMOVE=d.hmov;renderHome();return;}
  if(d.hd){const n=readProject(d.hd);if(!n)return;n.pid=newPid();n.name=(n.name||'Proyecto')+' (copia)';n.upd=Date.now();S=n;hist=[];hi=-1;sel=null;inval();UD=null;afterLoad();commit();HOMEMORE=null;renderHome();toast('Copia creada');return;}
  if(d.hx){const id=d.hx;if(delArm!==id){delArm=id;renderHome();return;}delArm=null;PROJ=PROJ.filter(p=>p.id!==id);saveIdx();try{localStorage.removeItem(PKEY(id));localStorage.removeItem(UKEY+'-'+id);IDB.del(udKey(id)).catch(()=>{});}catch(_){}cloudPut('p_'+id,{del:true,upd:Date.now()},100);
   if(id===S.pid){const nx=PROJ.find(p=>!p.del);if(nx)openProject(nx.id);else newEmpty();}HOMEMORE=null;renderHome();toast('Proyecto borrado');return;}});
-$('#brandLogo').closest('.brand').addEventListener('click',openHome);$('#hHome').addEventListener('click',openHome);
+$('#brandLogo').closest('.brand').addEventListener('click',()=>openHome());$('#hHome').addEventListener('click',()=>openHome());
 function welcomeUI(){const w=$('#welcome');if(!w||!S)return;w.style.display='none';}
 $('#welcome').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.w;
  if(a==='imp')$('#planIn').click();else if(a==='tpl')$('#menuBtn').click();
