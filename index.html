@@ -878,7 +878,7 @@ function computeV(cw,ch){const B=Object.assign({},bbox()),UB=EXP?null:uBox();if(
 const SX=x=>V.ox+x*V.sc,SY=z=>V.oy+z*V.sc;
 function drawPlan(){const W=S.orig?works():null;if(PH!=='ref'&&PH!=='techo'&&PH!=='inst'&&!S.orig)PH='ref';if((PH==='act'||PH==='der')&&S.orig)withState(S.orig,()=>drawPlanCore(W));else drawPlanCore(W);}
 function drawPlanCore(W){
- DISTL=[];
+ DISTL=[];ROOML=[];
  const c=canvasPrep();if(!c)return;const g=px,{cw,ch}=c;computeV(cw,ch);const sc=V.sc,furn=PH==='ref'||PH==='act';
  g.strokeStyle='#eceeee';g.lineWidth=1;g.beginPath();const st=sc*.5;if(st>6&&!EXP){for(let x=V.ox%st;x<cw;x+=st){g.moveTo(x,0);g.lineTo(x,ch);}for(let y=V.oy%st;y<ch;y+=st){g.moveTo(0,y);g.lineTo(cw,y);}}g.stroke();
  drawUnder(g);lvGhostPlan(g,sc);const ua=S.under&&S.under.show&&UD;
@@ -921,7 +921,8 @@ function drawCotas(g){
  for(const w of walls()){if(w.int)continue;const ops=openingsOn(w);if(!ops.length)continue;const pts=[w.ia,w.ib];ops.forEach(o=>{const c=w.ax==='x'?o.x:o.z;pts.push(c-o.w/2,c+o.w/2);});
   const outer=w.c+w.dir*w.t/2,off=14*(w.ax==='x'?w.dir:-w.dir);chain(g,pts,outer,off*(w.ax==='x'?1:1),w.ax==='x',X);}
  // cotas interiores y anchos de puertas interiores
- for(const r of S.rooms){const b=rb(r);if(r.grp||r.w*V.sc<70||r.l*V.sc<70)continue;dim(g,SX(b.x0),SY(b.z1)-16,SX(b.x1),SY(b.z1)-16,0,dimTxt(r.w));dim(g,SX(b.x1)-16,SY(b.z0),SX(b.x1)-16,SY(b.z1),0,dimTxt(r.l));}
+ for(const r of S.rooms){const b=rb(r);if(r.grp||r.w*V.sc<70||r.l*V.sc<70)continue;dim(g,SX(b.x0),SY(b.z1)-16,SX(b.x1),SY(b.z1)-16,0,dimTxt(r.w));dim(g,SX(b.x1)-16,SY(b.z0),SX(b.x1)-16,SY(b.z1),0,dimTxt(r.l));
+  g.font='600 10.5px Jost,system-ui';const tw=g.measureText(dimTxt(r.w)).width,th=g.measureText(dimTxt(r.l)).width,cx=(SX(b.x0)+SX(b.x1))/2,cy=SY(b.z1)-16,vx=SX(b.x1)-16,vy=(SY(b.z0)+SY(b.z1))/2;ROOML.push({x:cx-tw/2-6,y:cy-17,w:tw+12,h:18,room:r.id,k:'w',v:r.w},{x:vx-6,y:vy-th/2-6,w:20,h:th+12,room:r.id,k:'l',v:r.l});}
  g.font='700 10px Jost,system-ui';g.textAlign='center';for(const w of walls()){if(!w.int)continue;for(const o of openingsOn(w)){const t=dimTxt(o.w),tw=g.measureText(t).width+6,x=SX(o.x),y=SY(o.z);g.fillStyle=PAPER;g.fillRect(x-tw/2,y-6,tw,12);g.fillStyle=INK;g.fillText(t,x,y+4);}}
 }
 // interacción en planta y alzado
@@ -3683,6 +3684,17 @@ function distEdit(L){const o=S.objs.find(q=>q.id===L.o),r=RM(L.room);if(!o||!r)r
   if(L.sd==='W')o.x=mm(b.x0+v+ex);if(L.sd==='E')o.x=mm(b.x1-v-ex);if(L.sd==='N')o.z=mm(b.z0+v+ez);if(L.sd==='S')o.z=mm(b.z1-v-ez);syncObj(o);redraw();renderProps();commit();};
  inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();done(true);}else if(e.key==='Escape'){e.preventDefault();done(false);}};inp.onblur=()=>done(true);}
 pc.addEventListener('pointerdown',e=>{if(view!=='2d'||!DISTL.length||DR)return;const r=pc.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;const L=DISTL.find(q=>x>=q.x-4&&x<=q.x+q.w+4&&y>=q.y-4&&y<=q.y+q.h+4);if(!L)return;e.preventDefault();e.stopImmediatePropagation();distEdit(L);},true);
+
+/* ---------- Cotas interiores de la estancia editables: toca 3,15 y escribe la medida ---------- */
+let ROOML=[];
+function roomDimEdit(L){const r=RM(L.room);if(!r)return;const st=$('#stage').getBoundingClientRect(),cr=pc.getBoundingClientRect(),box=$('#distBox'),inp=$('#distIn');
+ box.style.left=(cr.left-st.left+L.x+L.w/2-50)+'px';box.style.top=(cr.top-st.top+L.y+L.h/2-18)+'px';box.style.display='flex';inp.value=Math.round(L.v*100);inp.focus();inp.select();
+ const done=ok=>{box.style.display='none';inp.onkeydown=inp.onblur=null;if(!ok)return;const v=parseFloat(String(inp.value).replace(',','.'));if(!(v>0)||Math.abs(v-L.v*100)<.5)return;const b=rb(r);
+  if(L.k==='w'){r.w=clamp(v,80,4000)/100;r.x=mm(b.x0+r.w/2);}else{r.l=clamp(v,80,4000)/100;r.z=mm(b.z0+r.l/2);}roomChanged();toast((L.k==='w'?'Ancho':'Largo')+' de '+r.n+': '+Math.round(v)+' cm');};
+ inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();done(true);}else if(e.key==='Escape'){e.preventDefault();done(false);}};inp.onblur=()=>done(true);}
+const hitL=(A,e)=>{const r=pc.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;return A.find(q=>x>=q.x-3&&x<=q.x+q.w+3&&y>=q.y-3&&y<=q.y+q.h+3);};
+pc.addEventListener('pointerdown',e=>{if(view!=='2d'||DR||!ROOML.length||(tool&&!/^d/.test(tool)&&tool))return;const L=hitL(ROOML,e);if(!L)return;e.preventDefault();e.stopImmediatePropagation();roomDimEdit(L);},true);
+pc.addEventListener('pointermove',e=>{if(view!=='2d'||e.buttons)return;const on=(ROOML.length&&hitL(ROOML,e))||(DISTL.length&&hitL(DISTL,e));pc.style.cursor=on?'text':'';});
 /* ---------- Barra rápida junto al objeto seleccionado ---------- */
 function quickPos(){const q=$('#quick');if(!sel||q.style.display==='none')return;const o=SO();if(!o)return;const st=$('#stage').getBoundingClientRect();let X,Y;
  if(view==='2d'){const cr=pc.getBoundingClientRect(),[ex,ez]=ext(o);X=cr.left-st.left+SX(o.x);let top=SY(o.z-ez);for(const L of DISTL)if(L.o===o.id&&L.x<SX(o.x)+40&&L.x+L.w>SX(o.x)-40)top=Math.min(top,L.y);Y=cr.top-st.top+top-10;}
