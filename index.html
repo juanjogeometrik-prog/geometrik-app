@@ -1779,7 +1779,7 @@ async function buildSheets(){
  const P=PRI(),G=pgeo(P),notes=[],items=[];await (document.fonts&&document.fonts.ready);await loadLogo();
  const keep={sel,roomSel,tool,TP:TP.slice()};sel=null;roomSel=false;tool=null;TP=[];const c0=(lvInit(),S.lvc),MULTI=S.levels.length>1;
  try{
-  var MARM=[];for(const lid of lvPrintList(P)){lvSwap(lid);const lname=MULTI?S.levels[lvIdx(lid)].n:(P.planta||'');if(P.marm!==false)MARM.push(...marmPieces(MULTI?lname:''));if(P.marmOnly)continue;
+  var MARM=[],WARD=[];notesW=[];for(const lid of lvPrintList(P)){lvSwap(lid);const lname=MULTI?S.levels[lvIdx(lid)].n:(P.planta||'');if(P.marm!==false&&!P.wardOnly)MARM.push(...marmPieces(MULTI?lname:''));if(P.ward!==false&&!P.marmOnly)WARD.push(...wardGroups(MULTI?lname:''));if(P.marmOnly||P.wardOnly)continue;
   for(const ph of Object.keys(PHN)){if(!P.plans[ph]||!phaseAvail(ph))continue;let cv=null,used=null;for(const s of SCALES.filter(s=>s>=P.scale)){cv=renderPlan(ph,s,G);if(cv){used=s;break;}}
    if(!cv){notes.push(PTITLE[ph]+': no cabe en '+P.fmt+' ni a 1:200');continue;}if(used!==P.scale)notes.push(PTITLE[ph]+': no cabe a 1:'+P.scale+', se imprime a 1:'+used);
    items.push({kind:'plan',title:PTITLE[ph]+' '+lname,scale:used,cv});}
@@ -1791,7 +1791,7 @@ async function buildSheets(){
    for(const d of draws){if(!sheet||!placeIn(sheet,d)){sheet={kind:'elev',title:'Alzados '+r.n,list:[],x:0,y:0,rowH:0};items.push(sheet);placeIn(sheet,d);}}
    function placeIn(sh,d){if(sh.x>0&&sh.x+d.w>G.aw){sh.x=0;sh.y+=sh.rowH+gap;sh.rowH=0;}if(sh.y+d.h+lab>G.ah||sh.x+d.w>G.aw)return false;sh.list.push({d,x:sh.x,y:sh.y});sh.x+=d.w+gap;sh.rowH=Math.max(sh.rowH,d.h+lab);return true;}}
   }
-  for(const s of(P.marmOnly?[]:secList())){if(P.secs&&P.secs[s.id]===false)continue;let d=null,used=null;for(const sc of SCALES.filter(x=>x>=P.scale)){d=renderSec(s,sc,G);if(d){used=sc;break;}}if(!d){notes.push('Sección '+s.n+': no cabe');continue;}if(used!==P.scale)notes.push('Sección '+s.n+': se imprime a 1:'+used);items.push({kind:'sec',title:'Sección '+s.n+'-'+s.n+"'",d,scale:used});}
+  for(const s of(P.marmOnly||P.wardOnly?[]:secList())){if(P.secs&&P.secs[s.id]===false)continue;let d=null,used=null;for(const sc of SCALES.filter(x=>x>=P.scale)){d=renderSec(s,sc,G);if(d){used=sc;break;}}if(!d){notes.push('Sección '+s.n+': no cabe');continue;}if(used!==P.scale)notes.push('Sección '+s.n+': se imprime a 1:'+used);items.push({kind:'sec',title:'Sección '+s.n+'-'+s.n+"'",d,scale:used});}
  }finally{lvSwap(c0);inval();sel=keep.sel;roomSel=keep.roomSel;tool=keep.tool;TP=keep.TP;redraw();}
  const sheets=items.map((it,i)=>{const{c,g}=newSheet(G);let scaleTxt;
   if(it.kind==='plan'){g.drawImage(it.cv,G.ax,G.ay,G.aw,G.ah);scaleTxt='E:1/'+it.scale;}
@@ -1800,7 +1800,7 @@ async function buildSheets(){
    for(const p of it.list){g.drawImage(p.d.cv,ox+p.x,oy+p.y,p.d.w,p.d.h);fnt(g,7,700);g.fillStyle='#000';g.fillText(p.d.label.toUpperCase(),ox+p.x+8,oy+p.y+p.d.h+3.5);}
    const ss=[...new Set(it.list.map(p=>p.d.scale))];scaleTxt='E:'+ss.map(s=>'1/'+s).join(' ');}
   cajetin(g,G,P,it.title,scaleTxt,i+1);return{c,title:it.title};});
- if(MARM.length)sheets.push(...buildMarmSheets(MARM,G,P,sheets.length+1));else if(P.marmOnly)notes.push('No hay encimeras ni frontales que despiezar.');
+ if(MARM.length)sheets.push(...buildMarmSheets(MARM,G,P,sheets.length+1));else if(P.marmOnly)notes.push('No hay encimeras ni frontales que despiezar.');if(WARD.length){sheets.push(...buildWardSheets(WARD,G,P,sheets.length+1));notes.push(...notesW);}else if(P.wardOnly)notes.push('No hay módulos de armario en el proyecto. Ponlos desde Interiores → Dormitorios.');
  return{sheets,notes,G};}
 async function jsPDFlib(){if(!window.jspdf)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');return window.jspdf.jsPDF;}
 function prState(){const P=PRI();return P;}
@@ -1816,6 +1816,7 @@ ${S.levels&&S.levels.length>1?`<h4>Plantas de la vivienda</h4><div class="chks">
  <h4>Alzados</h4><div class="btns" style="margin-bottom:6px"><button class="btn" data-pe="mueb">Solo paredes con muebles</button><button class="btn" data-pe="all">Todos</button><button class="btn" data-pe="none">Ninguno</button></div>
  ${(S.levels&&S.levels.length>1?lvPrintList(P).flatMap(id=>{const l=S.levels[lvIdx(id)];return lvData(l).rooms.map(r=>Object.assign({},r,{n:l.n+' · '+r.n}));}):S.rooms).map(r=>`<div class="erow"><span>${esc(r.n)}</span>${SIDES.map(s=>`<button class="chip${P.elev[r.id+'|'+s]?' on':''}" data-el="${r.id}|${s}">${SL[s].split(' · ')[0]}</button>`).join('')}</div>`).join('')}
  <h4>Marmolista</h4><label class="tog"><input type="checkbox" data-pmarm="marm" ${P.marm!==false?'checked':''}> Despiece de marmolista (encimeras, frontales y costados acotados, con huecos y cantos pulidos)</label><label class="tog"><input type="checkbox" data-pmarm="marmOnly" ${P.marmOnly?'checked':''}> Imprimir solo el despiece de marmolista</label>
+ <h4>Carpintero · armarios</h4><label class="tog"><input type="checkbox" data-pmarm="ward" ${P.ward!==false?'checked':''}> Hoja de fabricación de armarios (planta, frentes e interiores acotados, con lista de módulos)</label><label class="tog"><input type="checkbox" data-pmarm="wardOnly" ${P.wardOnly?'checked':''}> Imprimir solo los armarios</label>
  <h4>Exportar a AutoCAD</h4><div class="row"><label class="f">Unidades del DXF${sel_('dxfu',[['m','Metros'],['cm','Centímetros'],['mm','Milímetros']],P.dxfu||'m')}</label></div><p class="note">El DXF incluye las plantas marcadas arriba y las secciones, por capas (muros, huecos, mobiliario, estancias, instalaciones, escaleras, forjados). Se descarga dentro de un .zip; ábrelo en AutoCAD, BricsCAD o LibreCAD y desde ahí guárdalo como DWG si lo necesitas.</p>
  <h4>Cajetín del proyecto</h4><div class="row">${inp('mun','Municipio',P.mun)}${inp('com','Comarca',P.com)}${inp('prov','Provincia',P.prov)}</div>
  <div class="row" style="margin-top:8px">${inp('calle','Calle',P.calle)}${inp('cp','C. P.',P.cp)}${inp('exp','Nº expediente',P.exp)}</div>
@@ -1828,7 +1829,7 @@ $('#prForm').addEventListener('change',e=>{const t=e.target,P=PRI();
  if(t.dataset.pp){P[t.dataset.pp]=t.dataset.pp==='scale'?+t.value:t.value.slice(0,80);commit();if(t.dataset.pp==='units')redraw();return;}
  if(t.dataset.st){STU[t.dataset.st]=t.value.slice(0,80);try{localStorage.setItem(STK,JSON.stringify(STU));}catch(_){}cloudPut('studio',{data:STU,upd:bumpLocal('stu')},2500);return;}
  if(t.dataset.pl){P.plans[t.dataset.pl]=t.checked;commit();return;}
- if(t.dataset.pmarm){P[t.dataset.pmarm]=t.checked;if(t.dataset.pmarm==='marmOnly'&&t.checked)P.marm=true;commit();renderPrint();return;}
+ if(t.dataset.pmarm){P[t.dataset.pmarm]=t.checked;if(t.dataset.pmarm==='marmOnly'&&t.checked){P.marm=true;P.wardOnly=false;}if(t.dataset.pmarm==='wardOnly'&&t.checked){P.ward=true;P.marmOnly=false;}commit();renderPrint();return;}
  if(t.dataset.plv){const id=+t.dataset.plv,L=lvPrintList(P).filter(x=>x!==id);if(t.checked)L.push(id);P.lvs=L.length?L:[S.lvc];commit();renderPrint();return;}
  if(t.dataset.psec){P.secs=Object.assign({},P.secs);P.secs[t.dataset.psec]=t.checked;commit();return;}
  if(t.id==='logoIn'&&t.files[0]){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,400/Math.max(im.naturalWidth,im.naturalHeight)),cv=document.createElement('canvas');cv.width=Math.round(im.naturalWidth*k);cv.height=Math.round(im.naturalHeight*k);const c=cv.getContext('2d');c.drawImage(im,0,0,cv.width,cv.height);STU.logo=cv.toDataURL('image/png');try{localStorage.setItem(STK,JSON.stringify(STU));}catch(_){toast('Logo demasiado grande');}cloudPut('studio',{data:STU,upd:bumpLocal('stu')},500);renderPrint();};im.src=r.result;};r.readAsDataURL(t.files[0]);}});
@@ -2788,7 +2789,7 @@ function renderCat(){
  const IG=igroups();if(catSel!==CGLAST&&catSel!=='Favoritos'&&!IG.some(([g,L])=>g===CGOPEN&&L.some(x=>x[0]===catSel))){const f=IG.find(([g,L])=>L.some(x=>x[0]===catSel));CGOPEN=f?f[0]:null;}CGLAST=catSel;const cg=CGOPEN;
  const tot=L=>L.reduce((n,x)=>n+CAT[x[0]].length,0),chev='<svg viewBox="0 0 24 24" width="16" height="16"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
  let h=`<button class="cgFav${catSel==='Favoritos'?' on':''}" data-c="Favoritos">★ Favoritos <span>${(CAT.Favoritos||[]).length}</span></button>`;
- for(const[g,L]of IG){const op=cg===g;h+=`<div class="cg${op?' open':''}"><button class="cgH" data-cg="${esc(g)}"><b>${esc(g)}</b><span>${tot(L)}</span>${chev}</button>${op?`<div class="cgB">${L.length>1?`<div class="cgS">${L.map(([c,l])=>`<button data-c="${esc(c)}"${c===catSel?' class="on"':''}>${esc(l)}</button>`).join('')}</div>`:''}<div class="cgI"></div></div>`:''}</div>`;}
+ for(const[g,L]of IG){const op=cg===g;h+=`<div class="cg${op?' open':''}"><button class="cgH" data-cg="${esc(g)}"><b>${esc(g)}</b><span>${tot(L)}</span>${chev}</button>${op?`<div class="cgB">${g==='Dormitorios'?'<button class="btn" data-ward-print style="width:100%;margin-bottom:8px">🖨 Hoja de fabricación de armarios</button>':''}${L.length>1?`<div class="cgS">${L.map(([c,l])=>`<button data-c="${esc(c)}"${c===catSel?' class="on"':''}>${esc(l)}</button>`).join('')}</div>`:''}<div class="cgI"></div></div>`:''}</div>`;}
  $('#cats').after($('#items'));$('#cats').innerHTML=h;const slot=$('#cats .cg.open .cgI');
  if(catSel==='Favoritos'){$('#cats').insertBefore($('#items'),$('#cats .cg'));$('#items').style.display='';}else if(slot&&IG.find(([g,L])=>g===cg&&L.some(x=>x[0]===catSel))){slot.appendChild($('#items'));$('#items').style.display='';}else{$('#items').style.display='none';return;}
  $('#items').innerHTML=(['Cocina','Cocina · Bajos','Cocina · Altos','Cocina · Columnas','Encimeras y zócalos','Baño · Muebles'].includes(catSel)?`<details class="colsel" data-dk="kit" style="grid-column:1/-1"${DOPEN.has('kit')?' open':''}><summary><i style="background:linear-gradient(180deg,#e9e4dc 0 30%,#8a7f72 30% 85%,#2b2c2e 85%)"></i><span><b>Encimeras, frontales y zócalos</b></span><em>Ajustar</em></summary>${kitUI(null)}</details>`:'')+(catSel==='Favoritos'?`<div class="note" style="grid-column:1/-1;margin:0 2px 4px">${CAT.Favoritos.length?'Tus elementos favoritos. Toca ★ para quitar uno.':'Aún no tienes favoritos. Toca ☆ en cualquier elemento del catálogo o en el buscador y aparecerá aquí. Las piezas personalizadas se guardan con «Guardar copia en favoritos».'}</div>`:'')+CAT[catSel].map(card).join('');
@@ -3263,6 +3264,63 @@ function marmWorks(P){const W=[],add=(t,q,u)=>{if(q>0)W.push([t,u==='ud'?String(
  add('Montaje y colocación de encimeras',P.filter(p=>p.kind==='ctop').reduce((s,p)=>s+p.L,0),'ml');add('Montaje de frontales y zócalos',P.filter(p=>p.kind==='bspl').reduce((s,p)=>s+p.L*p.D,0),'m²');
  add('Sellado con silicona (encuentros con pared y fregadero)',P.reduce((s,p)=>s+(p.kind==='ctop'?(!p.pol.back?p.L:0)+(!p.pol.left&&p.D?0:0):0),0)+P.reduce((s,p)=>s+p.holes.filter(x=>x.k==='sink').reduce((a,x)=>a+2*(x.w+x.d),0),0),'ml');
  if(P.length){add('Toma de medidas y plantillas en obra',1,'ud');add('Transporte y retirada de embalajes',1,'ud');}return W;}
+/* ---------- Hoja de fabricación de armarios (para el carpintero) ---------- */
+const WSIDE={0:'N',180:'S',90:'W',270:'E'};
+function wU(o){return o.r===0?o.x:o.r===180?-o.x:o.r===90?-o.z:o.z;}
+function wardGroups(lv){const by={};for(const o of S.objs){if(!isWardM(o))continue;const r=roomOf(o);if(!r)continue;const k=r.id+'|'+o.r;(by[k]=by[k]||{room:r,r:o.r,lv,mods:[]}).mods.push(o);}
+ return Object.values(by).map(g=>{g.mods.sort((a,b)=>(wU(a)-a.w/2)-(wU(b)-b.w/2)||(a.e||0)-(b.e||0));return g;});}
+function wDim(g,x1,y1,x2,y2,t,off,vert,fs){g.save();g.strokeStyle='#444';g.lineWidth=.15;g.beginPath();
+ if(!vert){g.moveTo(x1,y1+off);g.lineTo(x2,y1+off);for(const x of[x1,x2]){g.moveTo(x,y1+off-1.1);g.lineTo(x,y1+off+1.1);g.moveTo(x-.8,y1+off+.8);g.lineTo(x+.8,y1+off-.8);}}
+ else{g.moveTo(x1+off,y1);g.lineTo(x1+off,y2);for(const y of[y1,y2]){g.moveTo(x1+off-1.1,y);g.lineTo(x1+off+1.1,y);g.moveTo(x1+off-.8,y+.8);g.lineTo(x1+off+.8,y-.8);}}g.stroke();
+ fnt(g,fs||5.2,700);g.fillStyle='#111';g.textAlign='center';if(!vert)g.fillText(t,(x1+x2)/2,y1+off-.9);else{g.translate(x1+off-.9,(y1+y2)/2);g.rotate(-Math.PI/2);g.fillText(t,0,0);}g.restore();}
+function wWrap(g,t,w){const out=[];for(const para of String(t).split('\n')){let line='';for(const word of para.split(' ')){const tt=line?line+' '+word:word;if(g.measureText(tt).width>w&&line){out.push(line);line=word;}else line=tt;}out.push(line);}return out;}
+function buildWardSheets(GR,G,P0,start){if(!GR.length)return[];const sheets=[];let num=0;
+ for(const grp of GR){const M=grp.mods;M.forEach(o=>{wardGeo(o);});const U0=Math.min(...M.map(o=>wU(o)-o.w/2)),U1=Math.max(...M.map(o=>wU(o)+o.w/2)),RW=U1-U0,RH=Math.max(...M.map(o=>(o.e||0)+o.h)),DP=Math.max(...M.map(o=>o.d));
+  const ids=new Map();M.forEach(o=>ids.set(o.id,'M'+(++num)));
+  const Htop=G.ah*.56-10;let s=10;for(const x of[10,15,20,25,30,40,50,75,100]){s=x;const k=1000/x;if(RW*k+34<=G.aw/2-6&&RH*k+30<=Htop)break;}const k=1000/s;
+  const {c,g}=newSheet(G),title='Armarios · '+grp.room.n+' · pared '+SL[WSIDE[grp.r]].split(' · ')[0]+(grp.lv?' · '+grp.lv:'');
+  fnt(g,9,800);g.fillStyle='#000';g.fillText('FABRICACIÓN DE ARMARIOS · '+title.replace('Armarios · ','').toUpperCase(),G.ax+2,G.ay+5);
+  fnt(g,5.6,500);g.fillStyle='#555';g.fillText('Cotas en cm · alzados vistos de frente desde la estancia · tableros de '+Math.round(TB*1000)+' mm · E 1/'+s,G.ax+2,G.ay+10);
+  const PX=7,views=[['ALZADO FRONTAL · PUERTAS Y FRENTES',false],['ALZADO INTERIOR · SIN PUERTAS',true]];
+  views.forEach(([lab,inner],vi)=>{const X0=G.ax+18+vi*(G.aw/2),Y0=G.ay+20,W=RW*k,H=RH*k;fnt(g,6.4,800);g.fillStyle='#000';g.fillText(lab,X0-8,Y0-3);
+   const off=document.createElement('canvas'),sc=k*PX;off.width=Math.ceil(RW*sc)+4;off.height=Math.ceil(RH*sc)+4;const og=off.getContext('2d');
+   for(const o of M){const x=(wU(o)-o.w/2-U0)*sc+2,y=(RH-(o.e||0)-o.h)*sc+2;drawWard(og,o,x,y,sc,inner||o.mod.doors==='none');}
+   g.drawImage(off,X0-2/PX,Y0+10-2/PX,off.width/PX,off.height/PX);const yB=Y0+10+H;
+   g.strokeStyle='#000';g.lineWidth=.4;g.beginPath();g.moveTo(X0-6,yB);g.lineTo(X0+W+6,yB);g.stroke();
+   wDim(g,X0,Y0+10,X0+W,Y0+10,cm(RW),-4,false,5.6);
+   // anchos por módulo
+   for(const o of M){if((o.e||0)>.001&&M.some(p=>p!==o&&Math.abs(wU(p)-wU(o))<.01&&!(p.e>0)))continue;const a=X0+(wU(o)-o.w/2-U0)*k;wDim(g,a,yB,a+o.w*k,yB,cm(o.w),4,false);}
+   // alturas (cadena a la derecha)
+   const ys=[...new Set([0,...M.flatMap(o=>[(o.e||0),(o.e||0)+(o.e>0?0:o.mod.pl??.08),(o.e||0)+o.h])].map(v=>Math.round(v*1000)/1000))].sort((a,b)=>a-b);
+   for(let i=0;i<ys.length-1;i++){if(ys[i+1]-ys[i]<.005)continue;wDim(g,X0+W,yB-ys[i+1]*k,X0+W,yB-ys[i]*k,cm(ys[i+1]-ys[i]),5,true);}wDim(g,X0+W,yB-RH*k,X0+W,yB,cm(RH),11,true,5.6);
+   for(const o of M){const x0=X0+(wU(o)-o.w/2-U0)*k,ytop=yB-((o.e||0)+o.h)*k;
+    if(!inner){fnt(g,6,800);const t=ids.get(o.id),tw=g.measureText(t).width+3;g.fillStyle='#A07C4A';g.fillRect(x0+o.w*k/2-tw/2,ytop+1.5,tw,4.4);g.fillStyle='#fff';g.textAlign='center';g.fillText(t,x0+o.w*k/2,ytop+4.9);g.textAlign='left';continue;}
+    const GG=wardGeo(o);
+    GG.C.forEach(col=>{const cx0=x0+(col.x0+o.w/2)*k,cw=col.w*k;wDim(g,cx0,ytop,cx0+cw,ytop,cm(col.w),-1.6,false,4.4);
+     col.zones.forEach(z=>{const zy0=yB-((o.e||0)+z.y)*k,zh=z.h*k;if(zh<3)return;fnt(g,4.6,800);g.fillStyle='#8a5a1a';g.textAlign='center';if(zh>14)g.fillText(cm(z.h)+' cm',cx0+cw/2,zy0-zh/2+4.4);else{g.textAlign='right';g.fillText(cm(z.h),cx0+cw-1.2,zy0-zh/2+1.6);}g.textAlign='left';});});}});
+  // planta
+  const PY=G.ay+Htop+24,PX0=G.ax+18,pk=Math.min(k,(G.aw*.42)/Math.max(RW,.5));fnt(g,6.4,800);g.fillStyle='#000';g.fillText('PLANTA',PX0-8,PY-4);
+  g.fillStyle='#d6d2cb';g.fillRect(PX0-6,PY-3,RW*pk+12,3);g.strokeStyle='#000';g.lineWidth=.25;g.strokeRect(PX0-6,PY-3,RW*pk+12,3);
+  for(const o of M){if((o.e||0)>.001)continue;const x=PX0+(wU(o)-o.w/2-U0)*pk;g.fillStyle='#f4efe6';g.fillRect(x,PY,o.w*pk,o.d*pk);g.strokeStyle='#222';g.lineWidth=.3;g.strokeRect(x,PY,o.w*pk,o.d*pk);
+   const ups=M.filter(p=>p.e>0&&Math.abs(wU(p)-wU(o))<o.w/2);fnt(g,5.6,800);g.fillStyle='#000';g.textAlign='center';g.fillText([ids.get(o.id),...ups.map(p=>ids.get(p.id))].join(' + '),x+o.w*pk/2,PY+o.d*pk/2+1.5);g.textAlign='left';
+   wDim(g,x,PY+o.d*pk,x+o.w*pk,PY+o.d*pk,cm(o.w),4,false);}
+  for(const o of M.filter(o=>(o.e||0)>.001&&!M.some(p=>!(p.e>0)&&Math.abs(wU(p)-wU(o))<p.w/2))){const x=PX0+(wU(o)-o.w/2-U0)*pk;g.setLineDash([1,.8]);g.strokeStyle='#222';g.strokeRect(x,PY,o.w*pk,o.d*pk);g.setLineDash([]);}
+  wDim(g,PX0+RW*pk,PY,PX0+RW*pk,PY+DP*pk,cm(DP),4,true);wDim(g,PX0,PY+DP*pk+6,PX0+RW*pk,PY+DP*pk+6,cm(RW),5,false,5.6);
+  // tabla
+  const TX=G.ax+Math.max(RW*pk+42,G.aw*.38),TW=G.ax+G.aw-TX,cols=[['Nº',.05],['Módulo',.17],['An × Al × Fo',.12],['Zócalo · suelo',.1],['Puertas',.12],['Interior (de abajo arriba) · alturas en cm',.32],['Acabado',.12]];
+  let ty=G.ay+Htop+16;fnt(g,6.4,800);g.fillStyle='#000';g.fillText('LISTA DE MÓDULOS',TX,ty);ty+=3;
+  const row=(vals,head)=>{fnt(g,head?5.2:5.4,head?800:500);let x=TX;const L=vals.map((v,i)=>wWrap(g,v,TW*cols[i][1]-2));const h=Math.max(...L.map(l=>l.length))*2.6+1.6;if(head){g.fillStyle='#EFE7D8';g.fillRect(TX,ty,TW,h);}
+   L.forEach((ls,i)=>{g.fillStyle='#111';ls.forEach((t,j)=>g.fillText(t,x+1,ty+2.6+j*2.6));x+=TW*cols[i][1];});g.strokeStyle='#bbb';g.lineWidth=.12;g.beginPath();g.moveTo(TX,ty+h);g.lineTo(TX+TW,ty+h);g.stroke();ty+=h;};
+  row(cols.map(c=>c[0]),true);
+  for(const o of M){const GG=wardGeo(o),D=doorsOf(o),drs=o.mod.doors==='none'?'Sin puertas':o.mod.doors==='sliding'?(o.mod.sl||2)+' correderas':D.length+(D.length===1?' batiente':' batientes');
+   const inte=GG.C.map((col,i)=>(GG.C.length>1?'Col. '+(i+1)+' ('+cm(col.w)+'): ':'')+col.zones.map(z=>ZON[z.k][0]+(z.k==='shelves'?' ×'+z.n:'')+' '+cm(z.h)).join(' / ')).join('\n');
+   if(ty>G.ay+G.ah-8){notesW.push(title+': la lista no cabe entera');break;}
+   row([ids.get(o.id),o.n,cm(o.w)+' × '+cm(o.h)+' × '+cm(o.d),(o.e>0?'sin zócalo · a '+cm(o.e):'zócalo '+cm(o.mod.pl??.08)),drs,inte,(()=>{try{return finishText(o);}catch(e){return'';}})()]);}
+  cajetin(g,G,P0,'Fabricación de armarios','E:1/'+s,start+sheets.length);sheets.push({c,title});}
+ return sheets;}
+let notesW=[];
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ward-print]');if(!b)return;const P=PRI();P.ward=true;P.wardOnly=true;P.marmOnly=false;commit();openPrint();setTimeout(()=>{const x=$('#prForm [data-pr="prev"]');if(x)x.click();},50);});
+const _rpW=renderProps;renderProps=function(){_rpW();try{const o=SO();if(isWardM(o)&&!WSEL)$('#t-obj').insertAdjacentHTML('afterbegin','<button class="btn pri" data-ward-print style="width:100%;margin:0 0 10px">🖨 Hoja de fabricación de armarios</button>');}catch(e){}};
 function buildMarmSheets(P,G,P0,start){const pieces=P;if(!pieces.length)return[];const AW=G.aw-30,longest=Math.max(...pieces.map(p=>p.L));let sc=10;for(const s of[10,15,20,25,30,40,50]){sc=s;if(longest*1000/s<=AW)break;}const k=1000/sc,sheets=[];let cur=null,y=0;
  const page=()=>{cur=newSheet(G);y=G.ay+4;sheets.push({c:cur.c,g:cur.g,title:'Despiece de marmolista'});};page();
  const g0=()=>cur.g;const dim=(g,x1,y1,x2,y2,t,off,vert)=>{g.strokeStyle='#555';g.lineWidth=.15;g.beginPath();if(!vert){g.moveTo(x1,y1-off);g.lineTo(x2,y2-off);g.moveTo(x1,y1-off-1);g.lineTo(x1,y1-off+1);g.moveTo(x2,y2-off-1);g.lineTo(x2,y2-off+1);}else{g.moveTo(x1+off,y1);g.lineTo(x2+off,y2);g.moveTo(x1+off-1,y1);g.lineTo(x1+off+1,y1);g.moveTo(x2+off-1,y2);g.lineTo(x2+off+1,y2);}g.stroke();fnt(g,5.5,600);g.fillStyle='#222';g.textAlign='center';if(!vert)g.fillText(t,(x1+x2)/2,y1-off-.8);else{g.save();g.translate(x1+off+2.2,(y1+y2)/2);g.rotate(-Math.PI/2);g.fillText(t,0,0);g.restore();}g.textAlign='left';};
@@ -3347,7 +3405,7 @@ function kitUI(o){const C=kitCfg(),sel_=(k,L,v)=>`<select data-kit="${k}">${L.ma
  <p class="note">El material de la encimera y del frontal se cambia tocándolos. Para encimeras voladas, con costado o con pie: catálogo «Encimeras y zócalos».</p>`;}
 document.addEventListener('change',e=>{const t=e.target,k=t.dataset&&t.dataset.kit;if(!k||!S)return;const C=kitCfg();if(k==='ct'||k==='pl')C[k]=t.checked;else if(k==='bs'||k==='pf')C[k]=t.value;else if(k==='bsh'){const v=parseFloat(t.value);if(!(v>=3&&v<=60))return toast('Escribe una altura entre 3 y 60 cm');C.bsh=v/100;}else C[k]=+t.value;
  kitSync(true);redraw();renderProps();renderBudget();commit();try{renderCat();}catch(_){}});
-document.addEventListener('click',e=>{const m=e.target.closest&&e.target.closest('[data-kit-marm]');if(m){const P=PRI();P.marm=true;P.marmOnly=true;commit();openPrint();setTimeout(()=>{const b=$('#prForm [data-pr="prev"]');if(b)b.click();},50);return;}const b=e.target.closest&&e.target.closest('[data-kit-detach]');if(!b)return;const o=SO();if(!o)return;delete o.gen;o.k=o.t==='ctop'?'ctopW':o.k;o.n=o.n+' (manual)';kitSync(true);redraw();renderProps();commit();toast('Ahora es una pieza manual: puedes cambiar sus medidas');});
+document.addEventListener('click',e=>{const m=e.target.closest&&e.target.closest('[data-kit-marm]');if(m){const P=PRI();P.marm=true;P.marmOnly=true;P.wardOnly=false;commit();openPrint();setTimeout(()=>{const b=$('#prForm [data-pr="prev"]');if(b)b.click();},50);return;}const b=e.target.closest&&e.target.closest('[data-kit-detach]');if(!b)return;const o=SO();if(!o)return;delete o.gen;o.k=o.t==='ctop'?'ctopW':o.k;o.n=o.n+' (manual)';kitSync(true);redraw();renderProps();commit();toast('Ahora es una pieza manual: puedes cambiar sus medidas');});
 function ctopPlan(g,o,w,d){if(o.gen){g.save();g.setLineDash([4,3]);g.strokeStyle='#8a7f72';g.lineWidth=.8;g.strokeRect(-w/2,-d/2,w,d);g.restore();return;}g.fillStyle=mix(o.c2||'#e9e4dc','#ffffff',.2);g.fillRect(-w/2,-d/2,w,d);g.strokeRect(-w/2,-d/2,w,d);g.save();g.strokeStyle='rgba(0,0,0,.18)';g.beginPath();for(let x=-w/2;x<w/2;x+=8){g.moveTo(x,-d/2);g.lineTo(Math.min(w/2,x+d),d/2);}g.stroke();g.restore();
  const sup=o.sup||'none';g.save();g.strokeStyle='#2b3034';if(sup==='side'){for(const s of(o.sides==='both'?[-1,1]:o.sides==='L'?[-1]:[1])){g.fillStyle='#2b3034';g.fillRect(s>0?w/2-4:-w/2,-d/2,4,d);}}if(sup==='leg'){const x=(o.sides==='L'?-1:1)*(w/2-8);g.beginPath();g.arc(x,0,4,0,7);g.fillStyle='#2b3034';g.fill();}g.restore();}
 /* ---------- Instalaciones: electricidad, fontanería y clima ---------- */
