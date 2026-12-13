@@ -2658,7 +2658,7 @@ const FMC={};function buildRoom(){
 }
 function consFix(o){const r=roomOf(o);if(!r)return;if(o.t==='beam')o.e=mm(Math.max(0,r.h-o.h));if(o.t==='column'||(o.t==='tras'&&o.full)){o.h=mm(r.h);o.e=0;}if(o.t==='tras'&&o.nw>0){o.nw=Math.min(o.nw,Math.max(.1,o.w-.04));o.nh=Math.min(o.nh,Math.max(.1,o.h-.06));o.ne=clamp(o.ne,0,Math.max(0,o.h-o.nh-.03));o.nd=Math.min(o.nd||.1,Math.max(.02,o.d-.015));o.nx=clamp(o.nx||0,-(o.w-o.nw)/2+.02,Math.max(-(o.w-o.nw)/2+.02,(o.w-o.nw)/2-.02));}}
 function build3DObj(o){if(o&&CONST_T.includes(o.t))consFix(o);if(o&&o.t==='stairs')stairFix(o);if(!R3||!o)return;const old=R3.map[o.id];if(old)R3.og.remove(old);const g=new THREE.Group();BCTX=o;delete o._gy;try{(B[o.t]||B.box)(g,o);}finally{delete o._gy;BCTX=null;}addFront3D(g,o);addExtras(g,o);if(o.led&&isWallCab(o))addLed(g,o,o.led,o.w-.04,-.006,o.d/2-.07);g.userData.id=o.id;R3.og.add(g);R3.map[o.id]=g;syncObj(o);}
-function syncObj(o){if(!R3)return;const g=R3.map[o.id];if(!g)return;g.position.set(o.x,o.e||0,o.z);g.rotation.y=o.r*D2R;worldUV(g);if(typeof visObj==='function')visObj(g,o);if(o.id===sel){R3.box.setFromObject(g);R3.box.visible=true;}}
+function syncObj(o){if(!R3)return;const g=R3.map[o.id];if(!g)return;g.position.set(o.x,o.e||0,o.z);g.rotation.y=o.r*D2R;worldUV(g);if(typeof visObj==='function')visObj(g,o);if(o.id===sel){R3.box.setFromObject(g);R3.box.visible=true;try{R3.box.material.color.set(MV3===o.id?'#1e88e5':'#A07C4A');}catch(e){}}}
 function rebuildAll(){if(!R3)return;buildRoom();try{buildLevels();}catch(e){console.warn(e);}for(const k in R3.map)R3.og.remove(R3.map[k]);R3.map={};S.objs.forEach(build3DObj);hilite();}
 function hilite(){if(!R3)return;const g=sel&&R3.map[sel];if(g&&g.children.length){R3.box.setFromObject(g);R3.box.visible=true;}else R3.box.visible=false;}
 function setCam(k){if(!R3||!S)return;if(NAV.walk)walkOff(true);NAV.fly=null;if(!k||!k.includes('|'))focusLbl(null);if(k&&k.includes('|')){const[rid,side]=k.split('|'),r=RM(+rid);if(r){const v=wallCamFor(r,side,R3.cam.aspect);R3.cam.position.set(...v.pos);R3.cam.fov=v.fov;R3.cam.updateProjectionMatrix();R3.ctl.target.set(...v.tgt);R3.ctl.update();}return;}R3.cam.fov=48;R3.cam.updateProjectionMatrix();const B=bbox(),cx=(B.X0+B.X1)/2,cz=(B.Z0+B.Z1)/2,W=B.X1-B.X0,L=B.Z1-B.Z0,D=Math.max(W,L);const{cam,ctl}=R3;
@@ -2719,7 +2719,7 @@ function focusFill(){const s=$('#focusSel');if(!s||!S)return;const cur=s.value;s
 function focusLbl(id){const s=$('#focusSel');if(s)s.value=id==null?'':String(id);}
 function navBind(el,setRay,ray){
  let last={t:0,x:0,y:0};
- const dbl=e=>{setRay(e);const hits=ray.intersectObjects([R3.rg,R3.og],true).filter(h=>h.object.visible&&(!h.object.material||!h.object.material.transparent));const h=hits[0];if(!h)return;const p=h.point,{cam,ctl}=R3;
+ const dbl=e=>{setRay(e);const hits=ray.intersectObjects([R3.rg,R3.og],true).filter(h=>h.object.visible&&(!h.object.material||!h.object.material.transparent));const h=hits[0];if(!h)return;if(!NAV.walk){let n=h.object;while(n&&n.userData.id===undefined&&n!==R3.og)n=n.parent;if(n&&n.userData.id!==undefined)return;}const p=h.point,{cam,ctl}=R3;
   if(NAV.walk){const fl=hits.find(q=>q.face&&Math.abs(q.face.normal.y)>.5&&q.point.y<.3);const q=fl?fl.point:p;const d=new THREE.Vector3(q.x-cam.position.x,0,q.z-cam.position.z);let n=d.length();if(n<.2)return;d.normalize();
    // avanzar hasta el punto o hasta antes de chocar
    let k=0;while(k<n-.25&&walkFree(cam.position.x+d.x*(k+.1),cam.position.z+d.z*(k+.1)))k+=.1;if(k<.1){toast('No se puede pasar por ahí: busca una puerta');return;}
@@ -2736,15 +2736,16 @@ function navBind(el,setRay,ray){
  $('#focusSel').addEventListener('change',e=>{const v=e.target.value;if(v)focusRoom(+v);else setCam('persp');});
  $('#walkBtn').addEventListener('click',()=>{NAV.walk?walkOff():walkOn();});
 }
+let MV3=null,LT3=null;function mv3Cue(){try{if(R3&&R3.box&&R3.box.material)R3.box.material.color.set(MV3&&MV3===sel?'#1e88e5':'#A07C4A');}catch(e){}}
 function bind3D(){
  const el=$('#three'),{re,cam,ctl}=R3,ray=new THREE.Raycaster(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0),v=new THREE.Vector2(),pt=new THREE.Vector3();let dr=null,down=null;
  const setRay=e=>{const r=re.domElement.getBoundingClientRect();v.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(v,cam);};
  const pick=e=>{setRay(e);const h=ray.intersectObjects(R3.og.children,true)[0];if(!h)return null;let n=h.object;while(n&&n.userData.id===undefined)n=n.parent;return n?S.objs.find(o=>o.id===n.userData.id):null;};
  el.addEventListener('pointerdown',e=>{if(!e.isPrimary)return;down={x:e.clientX,y:e.clientY,t:Date.now()};const o=pick(e);
-  if(o&&(e.pointerType==='mouse'||o.id===sel)){selectObj(o.id);ray.ray.intersectPlane(plane,pt);dr={o,dx:o.x-pt.x,dz:o.z-pt.z,moved:false};ctl.enabled=false;}},true);
+  if(o&&o.id===MV3&&o.id===sel){ray.ray.intersectPlane(plane,pt);dr={o,dx:o.x-pt.x,dz:o.z-pt.z,moved:false};ctl.enabled=false;}},true);
  el.addEventListener('pointermove',e=>{if(!dr||!e.isPrimary)return;setRay(e);if(ray.ray.intersectPlane(plane,pt)){place(dr.o,pt.x+dr.dx,pt.z+dr.dz);dr.moved=true;syncObj(dr.o);}});
  const up=e=>{if(!e.isPrimary||view!=='3d')return;if(dr){if(dr.moved){if(OPEN(dr.o.t))rebuildAll();commit();renderProps();}dr=null;ctl.enabled=true;}
-  else if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<6&&Date.now()-down.t<500){const o=pick(e);o?selectObj(o.id):select(null);}down=null;};
+  else if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<6&&Date.now()-down.t<500){const o=pick(e),now=Date.now();if(o&&LT3&&LT3.id===o.id&&now-LT3.t<450){selectObj(o.id);MV3=o.id;mv3Cue();toast('Arrastra «'+o.n+'» para moverlo. Toca fuera para soltarlo.');LT3=null;}else{if(!o||o.id!==MV3){MV3=null;mv3Cue();}o?selectObj(o.id):select(null);LT3=o?{id:o.id,t:now}:null;}}down=null;};
  window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
  navBind(el,setRay,ray);
 }
