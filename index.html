@@ -547,7 +547,7 @@ let WC=null;const walls=()=>WC||(WC=computeWalls());const inval=()=>{WC=null;};
 function sub(list,a,b){const o=[];for(const[x,y]of list){if(b<=x||a>=y){o.push([x,y]);continue;}if(a>x)o.push([x,a]);if(b<y)o.push([b,y]);}return o.filter(([x,y])=>y-x>.005);}
 function edges(r){const b=rb(r);return[{s:'N',ax:'x',c:b.z0,a:b.x0,b:b.x1,dir:-1},{s:'S',ax:'x',c:b.z1,a:b.x0,b:b.x1,dir:1},{s:'W',ax:'z',c:b.x0,a:b.z0,b:b.z1,dir:-1},{s:'E',ax:'z',c:b.x1,a:b.z0,b:b.z1,dir:1}];}
 /* Tipo y espesor de cada pared: muro exterior, tabique de obra o tabique de pladur */
-const WK={ext:['Muro exterior',.25],obra:['Tabique de obra',.10],pladur:['Tabique de pladur',.075]};
+const WK={ext:['Muro exterior',.25],obra:['Tabique de obra',.08],pladur:['Tabique de pladur',.075]};
 function eCfg(r,side,shared){const c=(r.wt&&r.wt[side])||{},k=c.k||(shared?'obra':'ext');return{k,t:c.t!=null?c.t:(k==='ext'?S.te:WK[k][1])};}
 function computeWalls(){
  const out=[],te=S.te,ti=S.ti;
@@ -574,7 +574,7 @@ function openingsOn(w){return S.objs.filter(o=>OPEN(o.t)&&(w.ax==='x'?(o.r%180==
 /* ---------- Estado, plantillas e historial ---------- */
 function newRoom(n,x0,z0,w,l,h=2.6,type){const t=RTYPES[type]||RTYPES[rtype(n)];return{id:S.rid++,n,x:x0+w/2,z:z0+l/2,w,l,h,floor:t[0],fc:t[1],wall:t[2],wc:t[3]};}
 function mk(k,x,z,r=0,o={}){const b=K[k];return Object.assign({id:S.nid++,k,t:b.t,n:b.n,w:b.w,d:b.d,h:b.h,e:b.e||0,c:b.c,c2:b.c2,p:b.p,a:b.a,m:b.m,ref:b.ref,brand:b.b,lt:b.lt?Object.assign({},b.lt):undefined,fin:b.fin,hdl:b.hdl,bs:b.bs,wf:b.wf,sideW:b.sideW,led:b.led?Object.assign({},b.led):undefined,ct:b.ct,ctk:b.ctk,tex:b.tex,mod:b.mod?JSON.parse(JSON.stringify(b.mod)):undefined,x,z,r},Object.fromEntries(['dt','dm','df','dh','wt','wm','wp','wg','sh','full','nw','nh','ne','nd','nled','nx','nf','nc','nlp','nlk','dz','top','base','lc','note','code','sd','cb','dr','gl','dry','bd','as','sheer','rail','it','sup','sides','legs','pf','sm','ns','sp','th','led2','skm','tap','hbm','sk','skc','fau','fauc','hx','vg','vf','vl','vlk','apOven','apCmp','apMic','apHob','apDw','apFr','apHood','apWd','hs','dwSplit','bz','fl','smart','vb','fs','ms','gm'].filter(q=>b[q]!==undefined).map(q=>[q,b[q]])),o);}
-function fresh(){S={v:2,nid:1,rid:1,grid:true,wallMode:'auto',cotas:2,te:.25,ti:.1,rooms:[],objs:[],cur:1};}
+function fresh(){S={v:2,nid:1,rid:1,grid:true,wallMode:'auto',cotas:2,te:.25,ti:.08,rooms:[],objs:[],cur:1};}
 function single(n,w,l,h,fl,fc,wl,wc){fresh();const r=newRoom(n,-w/2,-l/2,w,l,h);Object.assign(r,{floor:fl,fc,wall:wl,wc});S.rooms.push(r);S.cur=r.id;}
 const TPL={
  piso:['Vivienda completa','2 dormitorios · 77 m²',()=>{fresh();const R=(n,x0,z0,w,l)=>{const r=newRoom(n,x0,z0,w,l);S.rooms.push(r);return r;};
@@ -626,7 +626,7 @@ const TPL={
 function loadTpl(key){const objs=TPL[key][2]();S.pid=newPid();S.name=TPL[key][0];hist=[];hi=-1;UD=null;S.objs=objs;inval();S.objs.filter(o=>OPEN(o.t)).forEach(o=>placeOpening(o,o.x,o.z));S.cur=S.rooms[0].id;sel=null;roomSel=false;elev.room=null;Z.k=1;Z.px=Z.py=0;afterLoad();commit();setCam('persp');}
 function blank(){single('Habitación',4,3.5,2.6,'madera','#b98b5e','pintura','#efebe4');S.pid=newPid();S.name='Proyecto nuevo';hist=[];hi=-1;UD=null;S.objs=[];inval();sel=null;roomSel=false;elev.room=null;afterLoad();commit();setCam('persp');}
 function migrate(j){if(j.v===2&&Array.isArray(j.rooms)){if(!j.pid)j.pid=newPid();if(!j.name)j.name='Proyecto';return j;}if(!j.room||!Array.isArray(j.objs))throw 0;
- const n={v:2,pid:newPid(),name:'Proyecto',nid:j.nid||1,rid:2,grid:j.grid!==false,wallMode:'auto',cotas:2,te:.25,ti:.1,cur:1,rooms:[Object.assign({id:1,n:'Habitación',x:0,z:0},{w:j.room.w,l:j.room.l,h:j.room.h,floor:j.room.floor,fc:j.room.fc,wall:j.room.wall,wc:j.room.wc})],objs:j.objs};
+ const n={v:2,pid:newPid(),name:'Proyecto',nid:j.nid||1,rid:2,grid:j.grid!==false,wallMode:'auto',cotas:2,te:.25,ti:.08,cur:1,rooms:[Object.assign({id:1,n:'Habitación',x:0,z:0},{w:j.room.w,l:j.room.l,h:j.room.h,floor:j.room.floor,fc:j.room.fc,wall:j.room.wall,wc:j.room.wc})],objs:j.objs};
  const S0=S;S=n;inval();n.objs.filter(o=>OPEN(o.t)).forEach(o=>placeOpening(o,o.x,o.z));S=S0;return n;}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}persistProject();}
 function commit(){try{if(grpSync()){inval();rebuildAll();redraw();}}catch(e){console.warn(e);}try{if(kitSync())redraw();}catch(e){console.warn(e);}const j=JSON.stringify(Object.assign({},S,{upd:0}));if(hist[hi]===j)return;hist=hist.slice(0,hi+1);hist.push(j);if(hist.length>80)hist.shift();hi=hist.length-1;S.upd=Date.now();save();updUndo();renderBudget();}
