@@ -65,8 +65,9 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .float>button:hover{background:var(--soft)}
 #quick{left:50%;bottom:12px;transform:translateX(-50%);display:none}
 #qAs{display:none;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 10px 4px 6px;font-size:11px;border-right:1px solid var(--line,#ddd);margin-right:2px}#qAs input{width:52px;padding:3px 4px;font:inherit;font-size:14px;font-weight:600;text-align:center;border:1px solid #c9c2b5;border-radius:6px;background:#fff}#quick.near{bottom:auto;transform:translate(-50%,-100%)}#distBox{position:absolute;z-index:7;display:none;align-items:center;gap:4px;background:var(--card);border:2px solid var(--acc);border-radius:9px;padding:3px 6px;box-shadow:0 4px 14px rgba(0,0,0,.2)}#distBox input{width:64px;font:700 15px Jost,system-ui;border:0;background:none;outline:0}#distBox em{font-style:normal;font-size:11px;color:var(--mut)}
-#quick button{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:52px;padding:6px 8px;text-align:center}
-#quick svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#quick{padding:2px!important;gap:0!important;height:auto!important;max-height:46px;border-radius:10px!important}
+#quick button{display:flex;flex-direction:column;align-items:center;gap:0;min-width:40px;padding:3px 6px;text-align:center;font-size:10.5px;line-height:1.15}
+#quick svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #quick .del{color:#c8382a}
 #cams,#planBar{left:10px;top:10px;flex-direction:row;overflow-x:auto;max-width:calc(100% - 20px);scrollbar-width:none;align-items:center}#cams>button,#planBar>button,#planBar>select{text-align:center;flex:none}#hint{display:none!important}
 #planBar select{border:0;background:var(--soft);border-radius:10px;font-size:12px;font-weight:800;padding:8px;min-height:36px;max-width:190px}
@@ -3911,8 +3912,8 @@ $('#qAs input').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur(
 function qAsSync(){const a=$('#qAs');if(!a)return;const o=sel?SO():null,win=!!o&&o.t==='window';a.style.display=win?'flex':'none';const i=a.querySelector('input');if(win&&document.activeElement!==i)i.value=cm(o.e||0);}
 function quickPos(){const q=$('#quick');if(!sel||q.style.display==='none')return;const o=SO();if(!o)return;qAsSync();const st=$('#stage').getBoundingClientRect();let X,Y;
  if(view==='2d'){const cr=pc.getBoundingClientRect(),[ex,ez]=ext(o);X=cr.left-st.left+SX(o.x);let top=SY(o.z-ez);for(const L of DISTL)if(L.o===o.id&&L.x<SX(o.x)+40&&L.x+L.w>SX(o.x)-40)top=Math.min(top,L.y);Y=cr.top-st.top+top-10;}
- else if(view==='3d'&&R3){const v=new THREE.Vector3(o.x,(o.e||0)+(o.h||.8),o.z).project(R3.cam);if(v.z>1){q.classList.remove('near');return;}const cr=R3.re.domElement.getBoundingClientRect();X=cr.left-st.left+(v.x+1)/2*cr.width;Y=cr.top-st.top+(1-v.y)/2*cr.height-14;}
- else{q.classList.remove('near');return;}
+ else if(view==='3d'&&R3){const v=new THREE.Vector3(o.x,(o.e||0)+(o.h||.8),o.z).project(R3.cam);if(v.z>1){q.classList.remove('near');q.style.top='';q.style.left='';return;}const cr=R3.re.domElement.getBoundingClientRect();X=cr.left-st.left+(v.x+1)/2*cr.width;Y=cr.top-st.top+(1-v.y)/2*cr.height-14;}
+ else{q.classList.remove('near');q.style.top='';q.style.left='';return;}
  q.classList.add('near');const w=q.offsetWidth,h=q.offsetHeight;X=Math.max(w/2+6,Math.min(st.width-w/2-6,X));Y=Math.max(h+6,Math.min(st.height-12,Y));q.style.left=X+'px';q.style.top=Y+'px';}
 
 /* ---------- Vista 3D pequeña mientras se trabaja en la planta ---------- */
