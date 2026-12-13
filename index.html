@@ -1903,7 +1903,7 @@ $('#prForm').addEventListener('click',async e=>{const b=e.target.closest('button
     sheets.forEach((s,i)=>{if(i)doc.addPage(P.fmt.toLowerCase(),o);doc.addImage(s.c.toDataURL('image/png'),'PNG',0,0,G.W,G.H,undefined,'FAST');});
     const blob=doc.output('blob'),name=('Planos '+(P.exp||P.prom||'proyecto')).replace(/[^\p{L}\p{N} ._-]/gu,'').trim()+'.pdf';
     if(DL){try{await DL.save({filename:name,data:blob});toast('PDF guardado');}catch(err){toast(err&&err.code==='declined'?'Descarga cancelada':'No se pudo guardar el PDF');}}
-    else out.insertAdjacentHTML('afterbegin','<p class="note" style="color:#c8382a">La descarga no está disponible en esta vista. Abre la página en claude.ai desde un navegador o guarda las hojas de la vista previa (mantén pulsada la imagen).</p>');}
+    else await saveFile(name,blob);}
   }catch(err){out.innerHTML='<p class="note">No se pudieron generar los planos: '+esc(err.message||err)+'</p>';}finally{b.disabled=false;}}});
 
 /* ---------- Desglose de trabajos y armarios (para industriales) ---------- */
@@ -1987,7 +1987,7 @@ function renderBudget(){if(!S)return;const secs=desgloseAll(),el=$('#t-bud');if(
  $('#dsCopy').onclick=()=>{const txt=chosen().map(s=>[s.g.toUpperCase()+' · '+s.t,...s.rows.map(r=>'- '+r.filter(c=>c&&c!=='—').join(' · ')),s.tot?'  '+s.tot.filter(Boolean).join(' · '):''].join('\n')).join('\n\n');navigator.clipboard.writeText(txt).then(()=>toast('Desglose copiado'),()=>toast('No se pudo copiar'));};
  $('#dsPdf').onclick=async e=>{const b=e.target;b.disabled=true;try{await desglosePDF(chosen());}catch(err){toast('No se pudo generar el PDF');}finally{b.disabled=false;}};}
 function fileBase(){const P=PRI();return('Desglose '+(P.exp||P.prom||P.calle||'proyecto')).replace(/[^\p{L}\p{N} ._-]/gu,' ').replace(/\s+/g,' ').trim();}
-async function saveFile(name,data){if(DL){try{await DL.save({filename:name,data});toast('Archivo guardado');}catch(err){toast(err&&err.code==='declined'?'Descarga cancelada':'No se pudo guardar');}}else toast('La descarga no está disponible en esta vista: usa «Copiar texto»');}
+async function saveFile(name,data){if(DL){try{await DL.save({filename:name,data});toast('Archivo guardado');}catch(err){toast(err&&err.code==='declined'?'Descarga cancelada':'No se pudo guardar');}}else{try{const b=data instanceof Blob?data:new Blob([data]),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},3000);toast('Archivo descargado: '+name);}catch(e){toast('No se pudo descargar');}}}
 function svgPng(svg,w){return new Promise((ok,ko)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=w;c.height=Math.round(w*im.naturalHeight/im.naturalWidth);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/png'));};im.onerror=ko;im.src=svgURI(svg,false);});}
 async function desglosePDF(secs){if(!secs.length)return toast('Marca al menos un apartado');const jsPDF=await jsPDFlib();if(!(jsPDF.API&&jsPDF.API.autoTable))await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');
  const P=PRI(),doc=new jsPDF({unit:'mm',format:'a4'}),W=210;let y=16;
