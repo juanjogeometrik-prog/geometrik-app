@@ -498,7 +498,21 @@ const CAT={
  {k:'ledstrip',t:'ledstrip',n:'Tira LED lineal',w:1,d:.03,h:.015,e:1.44,c:'#ffffff',p:0,m:1,lt:{k:'warm',on:1,i:1}},
  {k:'box',t:'box',n:'Bloque libre',w:.6,d:.6,h:.6,c:'#cfc9bf',p:0}]
 };
-const K={};Object.values(CAT).flat().forEach(i=>K[i.k]=i);
+/* Escritorios a medida y estanterías abiertas (dormitorio, oficina, infantil) */
+const DESKS=[{k:'es_100c',t:'mod',n:'Escritorio 100 con 1 cajón (grosor 10)',w:1,d:.6,h:.1,e:.65,c:'#ece9e3',p:0,a:1,mod:{body:'wardrobe',pl:0,doors:'none',sl:2,strips:[],leg:'none',desk:1,cols:[{w:0,z:[{k:'fixed',h:0}]},{w:.45,z:[{k:'drawer',h:0}]}]}},
+ {k:'es_120c',t:'mod',n:'Escritorio 120 con 2 cajones (grosor 10)',w:1.2,d:.6,h:.1,e:.65,c:'#ece9e3',p:0,a:1,mod:{body:'wardrobe',pl:0,doors:'none',sl:2,strips:[],leg:'none',desk:1,cols:[{w:.45,z:[{k:'drawer',h:0}]},{w:0,z:[{k:'fixed',h:0}]},{w:.45,z:[{k:'drawer',h:0}]}]}},
+ {k:'es_150c',t:'mod',n:'Escritorio 150 con 2 cajones (grosor 10)',w:1.5,d:.6,h:.1,e:.65,c:'#ece9e3',p:0,a:1,mod:{body:'wardrobe',pl:0,doors:'none',sl:2,strips:[],leg:'none',desk:1,cols:[{w:.45,z:[{k:'drawer',h:0}]},{w:0,z:[{k:'fixed',h:0}]},{w:.45,z:[{k:'drawer',h:0}]}]}},
+ {k:'es_100',t:'mod',n:'Escritorio 100 solo tablero (grosor 4)',w:1.0,d:.6,h:.04,e:.71,c:'#ece9e3',p:0,a:1,mod:{body:'wardrobe',pl:0,doors:'none',sl:2,strips:[],leg:'none',desk:1,solid:1,cols:[]}},
+ {k:'es_120',t:'mod',n:'Escritorio 120 solo tablero (grosor 4)',w:1.2,d:.6,h:.04,e:.71,c:'#ece9e3',p:0,a:1,mod:{body:'wardrobe',pl:0,doors:'none',sl:2,strips:[],leg:'none',desk:1,solid:1,cols:[]}},
+ {k:'es_160',t:'mod',n:'Escritorio 160 solo tablero (grosor 4)',w:1.6,d:.6,h:.04,e:.71,c:'#ece9e3',p:0,a:1,mod:{body:'wardrobe',pl:0,doors:'none',sl:2,strips:[],leg:'none',desk:1,solid:1,cols:[]}},
+ {k:'ea_40',t:'mod',n:'Estantería abierta 40',w:0.4,d:.35,h:2.4,c:'#ece9e3',p:0,a:1,mod:{body:'wardrobe',pl:.08,doors:'none',sl:2,strips:[],cols:[{w:0,z:[{k:'shelves',h:0,n:5}]}]}},
+ {k:'ea_60',t:'mod',n:'Estantería abierta 60',w:0.6,d:.35,h:2.4,c:'#ece9e3',p:0,a:1,mod:{body:'wardrobe',pl:.08,doors:'none',sl:2,strips:[],cols:[{w:0,z:[{k:'shelves',h:0,n:5}]}]}},
+ {k:'ea_80',t:'mod',n:'Estantería abierta 80',w:0.8,d:.35,h:2.4,c:'#ece9e3',p:0,a:1,mod:{body:'wardrobe',pl:.08,doors:'none',sl:2,strips:[],cols:[{w:0,z:[{k:'shelves',h:0,n:5}]}]}},
+ {k:'eb_80',t:'mod',n:'Estantería baja abierta 80',w:0.8,d:.35,h:.8,c:'#ece9e3',p:0,a:1,mod:{body:'wardrobe',pl:.08,doors:'none',sl:2,strips:[],cols:[{w:0,z:[{k:'shelves',h:0,n:1}]}]}},
+ {k:'ec_80',t:'mod',n:'Estantería colgada 80',w:0.8,d:.25,h:.4,e:1.2,c:'#ece9e3',p:0,a:1,mod:{body:'wardrobe',pl:0,doors:'none',sl:2,strips:[],cols:[{w:0,z:[{k:'shelves',h:0,n:1}]}]}},
+ {k:'eb_120',t:'mod',n:'Estantería baja abierta 120',w:1.2,d:.35,h:.8,c:'#ece9e3',p:0,a:1,mod:{body:'wardrobe',pl:.08,doors:'none',sl:2,strips:[],cols:[{w:0,z:[{k:'shelves',h:0,n:1}]}]}},
+ {k:'ec_120',t:'mod',n:'Estantería colgada 120',w:1.2,d:.25,h:.4,e:1.2,c:'#ece9e3',p:0,a:1,mod:{body:'wardrobe',pl:0,doors:'none',sl:2,strips:[],cols:[{w:0,z:[{k:'shelves',h:0,n:1}]}]}}];
+CAT['Dormitorio'].push(...DESKS);const K={};Object.values(CAT).flat().forEach(i=>K[i.k]=i);
 const BASECATS=Object.keys(CAT);
 
 /* ---------- Catálogos de fabricantes ---------- */
@@ -1516,13 +1530,16 @@ function mergeRooms(r,q){const a=rb(r),b=rb(q),x0=Math.min(a.x0,b.x0),x1=Math.ma
  r.w=mm(x1-x0);r.l=mm(z1-z0);r.x=mm(x0+r.w/2);r.z=mm(z0+r.l/2);r.h=Math.max(r.h,q.h);S.rooms=S.rooms.filter(p=>p!==q);}
 
 /* ---------- Armarios de dormitorio: columnas e interiores ---------- */
-const ZON={hang:['Barra de colgar',0],hangL:['Colgar largo',1.5],shelves:['Estantes',0],drawer:['Cajón',.2],shoes:['Zapatero',.35],trouser:['Pantalonero',.7],top:['Maletero',.4],free:['Hueco libre',0]};
+const ZON={hang:['Barra de colgar',0],hangL:['Colgar largo',1.5],shelves:['Estantes',0],drawer:['Cajón',.2],shoes:['Zapatero',.35],trouser:['Pantalonero',.7],top:['Maletero',.4],free:['Hueco libre',0],fixed:['Frente fijo',0]};
 const TB=.019,INC='#e7e1d6';
 const WCOL=()=>({w:0,z:[{k:'drawer',h:.2},{k:'drawer',h:.2},{k:'hang',h:0},{k:'top',h:.4}]});
 const WCOL2=()=>({w:0,z:[{k:'shelves',h:0,n:4},{k:'top',h:.4}]});
 function wardDefault(){return{body:'wardrobe',pl:.08,doors:'hinged',sl:2,strips:[],cols:[WCOL(),WCOL2()]};}
 /* Cajoneras: el alto del módulo sale de sus cajones (20 cm estándar, editable) */
 function fitWard(o){const M=o.mod;let mx=0;for(const c of M.cols){for(const z of c.z)if(!(z.h>0))z.h=.2;mx=Math.max(mx,c.z.reduce((a,z)=>a+z.h,0));}const H=mm((M.pl??.08)+2*TB+mx);if(Math.abs(H-o.h)>.0005){o.h=H;const up=[o];while(up.length){const b=up.pop();for(const p of S.objs)if(p.stk===b.id&&p.id!==b.id){p.e=mm((b.e||0)+b.h);up.push(p);try{syncObj(p);}catch(e){}}}}}
+const LEGW=.04;function legXs(o){const L=o.mod.leg||'none',a=-o.w/2+LEGW/2+.02,b=o.w/2-LEGW/2-.02;return L==='left'||L==='pleft'?[a]:L==='right'||L==='pright'?[b]:L==='both'?[a,b]:[];}
+function legs3D(g,o){const e=o.e||0;if(e<.05)return;const L=o.mod.leg||'none',pan=L[0]==='p';for(const x of legXs(o)){if(pan)bx(g,TB,e,o.d,frontMat(o),x>0?o.w/2-TB/2:-o.w/2+TB/2,-e/2,0);else bx(g,LEGW,e,LEGW,mat('#2b2c2e',{metalness:.5,roughness:.4}),x,-e/2,o.d/2-.06);}}
+function drawLegs2D(g,o,x,y,sc){const e=o.e||0;if(e<.05)return;const L=o.mod.leg||'none',pan=L[0]==='p';g.save();g.fillStyle=pan?mix(o.c,'#ffffff',.1):'#2b2c2e';g.strokeStyle='#333';g.lineWidth=1;for(const lx of legXs(o)){const w=(pan?TB:LEGW)*sc,cx=x+(lx+o.w/2)*sc,X=pan?(lx>0?x+o.w*sc-w:x):cx-w/2;g.fillRect(X,y+o.h*sc,w,e*sc);g.strokeRect(X,y+o.h*sc,w,e*sc);}g.restore();}
 function wardGeo(o){if(o.mod&&o.mod.fitH)fitWard(o);const M=o.mod,pl=M.pl??.08,cols=M.cols||[],n=Math.max(1,cols.length),iw=o.w-2*TB-(n-1)*TB,fixed=cols.reduce((s,c)=>s+(c.w>0?c.w:0),0),autos=cols.filter(c=>!(c.w>0)).length,aw=autos?Math.max(.1,(iw-fixed)/autos):0,ih=o.h-pl-2*TB,y0=pl+TB;let x=-o.w/2+TB;
  const C=cols.map(c=>{const w=c.w>0?c.w:aw,zf=c.z.reduce((s,z)=>s+(z.h>0?z.h:0),0),za=c.z.filter(z=>!(z.h>0)).length,zh=za?Math.max(0,(ih-zf)/za):0;let y=y0;
   const zones=c.z.map(z=>{const h=Math.max(0,Math.min(z.h>0?z.h:zh,y0+ih-y)),r={k:z.k,n:z.n||3,y,h};y+=h;return r;});const out={x0:x,w,zones,over:zf-ih,free:za?0:ih-zf};x+=w+TB;return out;});
@@ -1531,7 +1548,7 @@ const hdlY=(o,d,v)=>Math.min(d.y+d.h-.18,Math.max(d.y+.2,v-(o.e||0)));
 function doorsOf(o){const M=o.mod,G=wardGeo(o),y=G.pl,h=o.h-G.pl,D=[];if(M.doors==='none')return D;
  if(M.doors==='sliding'){const n=M.sl||2,w=o.w/n;for(let i=0;i<n;i++)D.push({x:-o.w/2+i*w-(i?.01:0),w:w+(i&&i<n-1?.02:.01),y,h,slide:true,back:i%2===0});return D;}
  G.C.forEach((c,ci)=>{const x0=ci===0?-o.w/2:c.x0-TB/2,x1=ci===G.C.length-1?o.w/2:c.x0+c.w+TB/2,w=x1-x0;if(w>=.795){D.push({x:x0,w:w/2,y,h,hinge:'L'},{x:x0+w/2,w:w/2,y,h,hinge:'R'});}else D.push({x:x0,w,y,h,hinge:ci%2?'R':'L'});});return D;}
-function drawWard(g,o,x,y,sc,inner){const G=wardGeo(o),X=lx=>x+(lx+o.w/2)*sc,Y=ly=>y+(o.h-ly)*sc,f=mix(o.c,'#ffffff',.1),ln=lum(o.c)>.45?'#3d4247':'#111315',L=(a,b,c,d,dash)=>{g.setLineDash(dash?[4,3]:[]);g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke();g.setLineDash([]);};
+function drawWard(g,o,x,y,sc,inner){drawLegs2D(g,o,x,y,sc);if(o.mod.solid){const f=mix(o.c,'#ffffff',.1);g.save();g.fillStyle=f;g.strokeStyle=lum(o.c)>.45?'#3d4247':'#111315';g.lineWidth=1;g.fillRect(x,y,o.w*sc,o.h*sc);g.strokeRect(x,y,o.w*sc,o.h*sc);g.restore();return;}const G=wardGeo(o),X=lx=>x+(lx+o.w/2)*sc,Y=ly=>y+(o.h-ly)*sc,f=mix(o.c,'#ffffff',.1),ln=lum(o.c)>.45?'#3d4247':'#111315',L=(a,b,c,d,dash)=>{g.setLineDash(dash?[4,3]:[]);g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke();g.setLineDash([]);};
  g.save();g.lineWidth=1;g.strokeStyle=ln;g.fillStyle=mix('#000000',f,.3);g.fillRect(X(-o.w/2)+2,Y(G.pl),o.w*sc-4,G.pl*sc);
  if(inner){g.fillStyle=f;g.fillRect(X(-o.w/2),Y(o.h),o.w*sc,(o.h-G.pl)*sc);g.fillStyle=INC;g.fillRect(X(-o.w/2+TB),Y(o.h-TB),(o.w-2*TB)*sc,G.ih*sc);g.strokeRect(X(-o.w/2),Y(o.h),o.w*sc,(o.h-G.pl)*sc);
   G.C.forEach((c,ci)=>{if(ci<G.C.length-1){g.fillStyle=f;g.fillRect(X(c.x0+c.w),Y(o.h-TB),TB*sc,G.ih*sc);}
@@ -1540,6 +1557,7 @@ function drawWard(g,o,x,y,sc,inner){const G=wardGeo(o),X=lx=>x+(lx+o.w/2)*sc,Y=l
      case'shelves':for(let i=1;i<=z.n;i++){const yy=y0-hh*i/(z.n+1);g.fillStyle=f;g.fillRect(x0,yy-1,ww,2);}break;
      case'drawer':g.fillStyle=mix(f,'#000000',.04);g.fillRect(x0+2,y1+2,ww-4,hh-4);g.strokeRect(x0+2,y1+2,ww-4,hh-4);g.fillStyle=ln;g.fillRect(x0+ww/2-ww*.15,y1+Math.min(6,hh/3),ww*.3,2.4);break;
      case'shoes':for(let i=1;i<=2;i++){const yy=y0-hh*i/3;L(x0+2,yy+hh*.12,x1-2,yy-hh*.05);}break;
+     case'fixed':g.fillStyle=f;g.fillRect(x0+1,y1+1,ww-2,hh-2);g.strokeRect(x0+1,y1+1,ww-2,hh-2);break;
      case'trouser':{const nn=Math.max(3,Math.floor(hh/(.06*sc)));for(let i=0;i<nn&&i<8;i++){const yy=y1+6+i*Math.min(.06*sc,(hh-8)/8);L(x0+ww*.1,yy,x1-ww*.1,yy);}break;}}
     if(hh>16&&ww>34){g.font='600 9px Jost,system-ui';g.textAlign='center';g.fillStyle='rgba(43,48,52,.75)';const t=ZON[z.k][0]+(z.k==='shelves'?' ×'+z.n:'');if(g.measureText(t).width<ww-4)g.fillText(t,x0+ww/2,y0-hh/2+3);}});});}
  else{for(const d of doorsOf(o)){const x0=X(d.x),w=d.w*sc,y0=Y(d.y+d.h),h=d.h*sc;g.fillStyle=d.slide&&d.back?mix(f,'#000000',.05):f;g.fillRect(x0,y0,w,h);g.strokeRect(x0,y0,w,h);
@@ -1547,7 +1565,7 @@ function drawWard(g,o,x,y,sc,inner){const G=wardGeo(o),X=lx=>x+(lx+o.w/2)*sc,Y=l
    else{g.fillStyle=mix(f,'#000000',.25);g.fillRect(x0+(d.back?w-8:5),Y(hdlY(o,d,1.2)+.2),3,.4*sc);}}
   if(o.mod.doors==='sliding'){g.font='700 11px Jost,system-ui';g.textAlign='center';g.fillStyle=ln;g.fillText('⟷',X(0),Y(.35));}}
  g.restore();}
-function buildWard3D(g,o){const M=o.mod,G=wardGeo(o),f=frontMat(o),inn=mat(INC,{roughness:.6}),d=o.d,showInt=o.showInt||M.doors==='none';
+function buildWard3D(g,o){legs3D(g,o);if(o.mod.solid){bx(g,o.w,o.h,o.d,frontMat(o),0,o.h/2,0);return;}const M=o.mod,G=wardGeo(o),f=frontMat(o),inn=mat(INC,{roughness:.6}),d=o.d,showInt=o.showInt||M.doors==='none';
  bx(g,o.w-.02,G.pl,d-.06,DARK,0,G.pl/2,-.03);for(const s of[-1,1])bx(g,TB,o.h-G.pl,d,f,s*(o.w/2-TB/2),G.pl+(o.h-G.pl)/2,0);
  bx(g,o.w,TB,d,f,0,o.h-TB/2,0);bx(g,o.w-2*TB,TB,d,f,0,G.pl+TB/2,0);bx(g,o.w-2*TB,G.ih,.008,inn,0,G.y0+G.ih/2,-d/2+.004);
  const R=rnd(o.id*7+3),cloth=['#5b6b7a','#b5523b','#e6dccb','#2f3a46','#8c9aa3','#c9a27a','#3d4f43'];
@@ -1556,6 +1574,7 @@ function buildWard3D(g,o){const M=o.mod,G=wardGeo(o),f=frontMat(o),inn=mat(INC,{
    switch(z.k){case'hang':case'hangL':{const ry=top-.06,rail=cy(g,.012,.012,c.w-.01,STEEL,cx,ry,0,10);rail.rotation.z=Math.PI/2;if(showInt){const nn=Math.max(2,Math.floor(c.w/.07));for(let i=0;i<nn;i++){const hl=Math.min(z.h-.12,(z.k==='hangL'?1.25:.85)*(0.8+R()*.25));if(hl>.1)bx(g,.018,hl,d*.72,mat(cloth[(R()*cloth.length)|0],{roughness:1}),c.x0+c.w*(i+.5)/nn,ry-.05-hl/2,0);}}break;}
     case'shelves':for(let i=1;i<=z.n;i++)bx(g,c.w,TB,d-.05,inn,cx,z.y+z.h*i/(z.n+1),-.02);break;
     case'drawer':bx(g,c.w-.01,z.h-.012,.018,f,cx,z.y+z.h/2,d/2-.07);hnd(g,c.w*.3,cx,z.y+z.h-.04,d/2-.05);break;
+    case'fixed':bx(g,c.w-.004,z.h-.004,.018,f,cx,z.y+z.h/2,d/2-.011);break;
     case'shoes':for(let i=1;i<=2;i++){const b=bx(g,c.w,.012,d*.7,inn,cx,z.y+z.h*i/3,0);b.rotation.x=-.3;}break;
     case'trouser':for(let i=0;i<6;i++){const r=cy(g,.006,.006,d*.75,STEEL,cx,top-.05-i*.035,0,6);r.rotation.x=Math.PI/2;}break;}});});
  if(!showInt){for(const dd of doorsOf(o)){const z=dd.slide?(dd.back?d/2+.012:d/2+.036):d/2+.011;bx(g,dd.w-.004,dd.h-.004,.019,f,dd.x+dd.w/2,dd.y+dd.h/2,z);
@@ -1564,7 +1583,7 @@ function wardText(o){const M=o.mod,G=wardGeo(o),D=doorsOf(o);let drw=0;G.C.forEa
  const head=M.doors==='none'?'Sin puertas':M.doors==='sliding'?(M.sl||2)+' puertas correderas':D.length+(D.length===1?' puerta batiente':' puertas batientes');
  return{txt:head+' · '+G.C.map((c,i)=>'Col. '+(i+1)+' ('+cm(c.w)+'): '+c.zones.slice().reverse().map(z=>ZON[z.k][0]+(z.k==='shelves'?' ×'+z.n:'')+' '+cm(z.h)).join(' / ')).join(' | ')+' · zócalo '+cm(G.pl),doors:M.doors==='sliding'?(M.sl||2):D.length,drw};}
 function wardUI(o){const M=o.mod,G=wardGeo(o),c=v=>Math.round(v*100);
- return`${M.fitH?`<h4>Cajones</h4><div class="row"><label class="f">Nº de cajones<select data-wd="nd">${[1,2,3,4].map(n=>`<option${M.cols[0].z.length===n?' selected':''}>${n}</option>`).join('')}</select></label></div><p class="note">Cada cajón sale de 20 cm de alto. Cambia el alto de cualquiera abajo (por ejemplo 8 cm) y el módulo se ajusta solo: ahora mide ${c(o.h)} cm con zócalo.</p>`:''} <h4>Columnas e interior · de arriba abajo, alto en cm (vacío = automático)</h4>
+ return`${M.desk?`<h4>Escritorio</h4><div class="row"><label class="f">Cajones integrados<select data-wd="dnd">${[0,1,2,3].map(n=>`<option value="${n}"${(M.solid?0:M.cols.filter(q=>q.z.some(z=>z.k==='drawer')).length)===n?' selected':''}>${n?n+(n>1?' cajones':' cajón'):'Sin cajones (solo tablero)'}</option>`).join('')}</select></label><label class="f">Apoyo<select data-wd="leg">${[['none','Volado / entre mueble y pared'],['left','Pata metálica izquierda'],['right','Pata metálica derecha'],['both','Dos patas metálicas'],['pleft','Costado izquierdo'],['pright','Costado derecho']].map(([k,l])=>`<option value="${k}"${(M.leg||'none')===k?' selected':''}>${l}</option>`).join('')}</select></label></div><p class="note">El <b>Alto</b> de arriba es el grosor del tablero (${c(o.h)} cm) y <b>Altura suelo</b> es la cara de abajo: la mesa queda a ${c((o.e||0)+o.h)} cm. Con cajones, el grosor mínimo es 8 cm.</p>`:''}${M.fitH?`<h4>Cajones</h4><div class="row"><label class="f">Nº de cajones<select data-wd="nd">${[1,2,3,4].map(n=>`<option${M.cols[0].z.length===n?' selected':''}>${n}</option>`).join('')}</select></label></div><p class="note">Cada cajón sale de 20 cm de alto. Cambia el alto de cualquiera abajo (por ejemplo 8 cm) y el módulo se ajusta solo: ahora mide ${c(o.h)} cm con zócalo.</p>`:''} <h4>Columnas e interior · de arriba abajo, alto en cm (vacío = automático)</h4>
  ${M.cols.map((col,ci)=>`<div class="wcol"><div class="wch"><b>Columna ${ci+1}</b><input type="number" inputmode="numeric" data-wc="${ci}" value="${col.w>0?c(col.w):''}" placeholder="${c(G.C[ci]?G.C[ci].w:0)} auto" aria-label="Ancho de la columna"><button data-cx="${ci}" aria-label="Quitar columna">×</button></div>
   <div class="strips">${col.z.map((z,zi)=>`<div class="srow"><select data-zk="${ci}|${zi}" aria-label="Zona">${Object.entries(ZON).map(([k,v])=>`<option value="${k}"${z.k===k?' selected':''}>${v[0]}</option>`).join('')}</select>${z.k==='shelves'?`<input class="nsm" type="number" inputmode="numeric" data-zn="${ci}|${zi}" value="${z.n||3}" aria-label="Nº estantes" title="Nº estantes">`:''}<input type="number" inputmode="numeric" data-zh="${ci}|${zi}" value="${z.h>0?c(z.h):''}" placeholder="${c(G.C[ci]&&G.C[ci].zones[zi]?G.C[ci].zones[zi].h:0)} auto" aria-label="Alto"><button data-zu="${ci}|${zi}" aria-label="Subir">↑</button><button data-zd="${ci}|${zi}" aria-label="Bajar">↓</button><button data-zx="${ci}|${zi}" aria-label="Quitar">×</button></div>`).reverse().join('')}
   <div class="srow"><select data-zadd="${ci}" aria-label="Nueva zona">${Object.entries(ZON).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select><button data-za="${ci}" class="addb">Añadir arriba</button></div></div></div>`).join('')}
@@ -1663,11 +1682,11 @@ $('#bForm').addEventListener('change',e=>{if(!BLD)return;const t=e.target,o=BLD.
  else if(t.id==='bDk'){const d=DEKTON.find(x=>x[0]===t.value);if(d){o.c2=d[1];o.ct='Dekton '+d[0];o.ctk=d[2];}else{delete o.ct;delete o.ctk;}}
  else if(t.dataset.bm==='body'){const B0=BODY[t.value];o.h=B0[1];o.d=B0[2];o.e=B0[3];if(t.value==='wardrobe'){o.w=Math.max(o.w,1.8);o.mod=wardDefault();}else{if(M.body==='wardrobe'||!M.strips.length)M.strips=[{k:'door',h:0}];M.body=t.value;M.pl=t.value==='wall'?0:.1;if(t.value==='wall'||t.value==='tall')M.acc='none';}}
  else if(t.dataset.bm==='pl'){if(isFinite(v))M.pl=clamp(v,0,30)/100;}else if(t.dataset.bm==='acc')M.acc=t.value;
- else if(t.dataset.bd){if(isFinite(v)){o[t.dataset.bd]=clamp(v,t.dataset.bd==='e'?0:5,t.dataset.bd==='e'?300:1500)/100;if(t.dataset.bd==='w'&&o.mod&&o.mod.autoDoor)o.mod.strips.forEach(s=>{if(s.k==='door'||s.k==='door2')s.k=o.w>.6?'door2':'door';});}}
+ else if(t.dataset.bd){if(isFinite(v)){o[t.dataset.bd]=clamp(v,t.dataset.bd==='e'?0:2,t.dataset.bd==='e'?300:1500)/100;if(t.dataset.bd==='w'&&o.mod&&o.mod.autoDoor)o.mod.strips.forEach(s=>{if(s.k==='door'||s.k==='door2')s.k=o.w>.6?'door2':'door';});}}
  else if(t.dataset.bo==='n')o.n=t.value.slice(0,40)||o.n;else if(t.dataset.bo==='p'){if(v>=0)o.p=v;}
  else if(t.dataset.sk)M.strips[+t.dataset.sk].k=t.value;else if(t.dataset.sh!==undefined)M.strips[+t.dataset.sh].h=isFinite(v)&&v>0?v/100:0;
  else if(t.dataset.f==='bc')o.c=t.value;else if(t.dataset.f==='bc2'){o.c2=t.value;delete o.ct;delete o.ctk;}
- else if(t.dataset.wd==='nd'){const n=+t.value;M.cols.forEach(c=>{const z=c.z.filter(q=>q.k==='drawer');while(z.length<n)z.push({k:'drawer',h:.2});c.z=z.slice(0,n);});}else if(t.dataset.wd==='fref')M.fref=t.value.trim().slice(0,60);else if(t.dataset.wd==='iref')M.iref=t.value.trim().slice(0,60);else if(t.dataset.wd==='doors')M.doors=t.value;else if(t.dataset.wd==='sl')M.sl=+t.value;
+ else if(t.dataset.wd==='nd'){const n=+t.value;M.cols.forEach(c=>{const z=c.z.filter(q=>q.k==='drawer');while(z.length<n)z.push({k:'drawer',h:.2});c.z=z.slice(0,n);});}else if(t.dataset.wd==='fref')M.fref=t.value.trim().slice(0,60);else if(t.dataset.wd==='iref')M.iref=t.value.trim().slice(0,60);else if(t.dataset.wd==='leg')M.leg=t.value;else if(t.dataset.wd==='dnd'){const n=+t.value,o=BLD.o;if(!n){M.solid=1;M.cols=[];if(o.h>.06)o.h=.04;}else{M.solid=0;if(o.h<.08)o.h=.1;const dw=n===1?.45:n===2&&o.w>=1.1?.45:0;M.cols=n===1?[{w:0,z:[{k:'fixed',h:0}]},{w:dw,z:[{k:'drawer',h:0}]}]:n===2&&dw?[{w:dw,z:[{k:'drawer',h:0}]},{w:0,z:[{k:'fixed',h:0}]},{w:dw,z:[{k:'drawer',h:0}]}]:Array.from({length:n},()=>({w:0,z:[{k:'drawer',h:0}]}));}}else if(t.dataset.wd==='doors')M.doors=t.value;else if(t.dataset.wd==='sl')M.sl=+t.value;
  else if(t.dataset.wc!==undefined)M.cols[+t.dataset.wc].w=isFinite(v)&&v>0?v/100:0;
  else if(t.dataset.zk){const[a,b]=t.dataset.zk.split('|').map(Number);M.cols[a].z[b].k=t.value;if(t.value==='shelves'&&!M.cols[a].z[b].n)M.cols[a].z[b].n=3;}
  else if(t.dataset.zh){const[a,b]=t.dataset.zh.split('|').map(Number);M.cols[a].z[b].h=isFinite(v)&&v>0?v/100:0;}
@@ -3279,7 +3298,7 @@ function buildWardSheets(GR,G,P0,start){if(!GR.length)return[];const sheets=[];l
   const ids=new Map();M.forEach(o=>ids.set(o.id,'M'+(++num)));
   const Htop=G.ah*.56-10;let s=10;for(const x of[10,15,20,25,30,40,50,75,100]){s=x;const k=1000/x;if(RW*k+34<=G.aw/2-6&&RH*k+30<=Htop)break;}const k=1000/s;
   const {c,g}=newSheet(G),title='Armarios · '+grp.room.n+' · pared '+SL[WSIDE[grp.r]].split(' · ')[0]+(grp.lv?' · '+grp.lv:'');
-  fnt(g,9,800);g.fillStyle='#000';g.fillText('FABRICACIÓN DE ARMARIOS · '+title.replace('Armarios · ','').toUpperCase(),G.ax+2,G.ay+5);
+  fnt(g,9,800);g.fillStyle='#000';g.fillText('MUEBLES A MEDIDA PARA FABRICAR · '+title.replace('Armarios · ','').toUpperCase(),G.ax+2,G.ay+5);
   fnt(g,5.6,500);g.fillStyle='#555';g.fillText('Cotas en cm · alzados vistos de frente desde la estancia · tableros de '+Math.round(TB*1000)+' mm · E 1/'+s,G.ax+2,G.ay+10);
   const PX=7,views=[['ALZADO FRONTAL · PUERTAS Y FRENTES',false],['ALZADO INTERIOR · SIN PUERTAS',true]];
   views.forEach(([lab,inner],vi)=>{const X0=G.ax+18+vi*(G.aw/2),Y0=G.ay+20,W=RW*k,H=RH*k;fnt(g,6.4,800);g.fillStyle='#000';g.fillText(lab,X0-8,Y0-3);
@@ -3304,7 +3323,7 @@ function buildWardSheets(GR,G,P0,start){if(!GR.length)return[];const sheets=[];l
   for(const o of M){if((o.e||0)>.001)continue;const x=PX0+(wU(o)-o.w/2-U0)*pk;g.fillStyle='#f4efe6';g.fillRect(x,PY,o.w*pk,o.d*pk);g.strokeStyle='#222';g.lineWidth=.3;g.strokeRect(x,PY,o.w*pk,o.d*pk);
    const ups=M.filter(p=>p.e>0&&Math.abs(wU(p)-wU(o))<o.w/2);fnt(g,5.6,800);g.fillStyle='#000';g.textAlign='center';g.fillText([ids.get(o.id),...ups.map(p=>ids.get(p.id))].join(' + '),x+o.w*pk/2,PY+o.d*pk/2+1.5);g.textAlign='left';
    wDim(g,x,PY+o.d*pk,x+o.w*pk,PY+o.d*pk,cm(o.w),4,false);}
-  for(const o of M.filter(o=>(o.e||0)>.001&&!M.some(p=>!(p.e>0)&&Math.abs(wU(p)-wU(o))<p.w/2))){const x=PX0+(wU(o)-o.w/2-U0)*pk;g.setLineDash([1,.8]);g.strokeStyle='#222';g.strokeRect(x,PY,o.w*pk,o.d*pk);g.setLineDash([]);}
+  for(const o of M.filter(o=>(o.e||0)>.001&&!M.some(p=>!(p.e>0)&&Math.abs(wU(p)-wU(o))<p.w/2))){const x=PX0+(wU(o)-o.w/2-U0)*pk;g.setLineDash([1,.8]);g.strokeStyle='#222';g.strokeRect(x,PY,o.w*pk,o.d*pk);g.setLineDash([]);fnt(g,5.6,800);g.fillStyle='#000';g.textAlign='center';g.fillText(ids.get(o.id)+' (a '+cm(o.e)+' del suelo)',x+o.w*pk/2,PY+o.d*pk/2+1.5);g.textAlign='left';wDim(g,x,PY+o.d*pk,x+o.w*pk,PY+o.d*pk,cm(o.w),4,false);}
   wDim(g,PX0+RW*pk,PY,PX0+RW*pk,PY+DP*pk,cm(DP),4,true);wDim(g,PX0,PY+DP*pk+6,PX0+RW*pk,PY+DP*pk+6,cm(RW),5,false,5.6);
   // tabla
   const TX=G.ax+Math.max(RW*pk+42,G.aw*.38),TW=G.ax+G.aw-TX,cols=[['Nº',.05],['Módulo',.17],['An × Al × Fo',.12],['Zócalo · suelo',.1],['Puertas',.1],['Interior (de abajo arriba) · alturas en cm',.3],['Referencias del carpintero',.16]];
@@ -3629,6 +3648,7 @@ function instDesg(){const by={};for(const o of S.objs.filter(o=>o.t==='inst')){c
   I('ctop','Encimera sobre muebles 120',1.2,.62,.03,'#2b2c2e',{c2:'#e9e4dc',e:.87,m:1,sup:'none'}),I('bspl','Frontal 120',1.2,.012,.6,'#ffffff',{c2:'#e9e4dc',e:.9,m:1}),I('bspl','Zócalo de pared 120',1.2,.012,.1,'#ffffff',{c2:'#e9e4dc',e:.9,m:1}),I('plinth','Zócalo inferior 120',1.2,.018,.1,'#f2f1ed',{pf:'blanco',a:1})]);
  K.ctopW=Object.assign({},CAT['Encimeras y zócalos'][0],{k:'ctopW'});
  A('Instalaciones',instItems());
+ for(const[c,sfx]of[['Oficina','o'],['Infantil','i']])A(c,DESKS.map(d=>Object.assign(JSON.parse(JSON.stringify(d)),{k:d.k+sfx})));
  A('Construcción',[I('stairs','Escalera recta',.9,3.6,2.9,'#d8d2c8',{a:1,sh:'recta'}),I('stairs','Escalera en L con meseta',2.2,2.6,2.9,'#c8a27a',{a:1,sh:'L'}),I('stairs','Escalera en U',2,2.9,2.9,'#d8d2c8',{a:1,sh:'U'}),I('stairs','Escalera de caracol',1.6,1.6,2.9,'#c8a27a',{sh:'caracol',c2:'#1e1e1f'})]);
  const ORD=['Cocina · Bajos','Cocina · Altos','Cocina · Columnas','Cocina · Remates','Cocina','Encimeras y zócalos','Fregaderos y grifería','Electrodomésticos','Baño · Sanitarios','Baño · Muebles','Baño · Grifería','Baño · Mamparas','Baño · Espejos','Baño · Duchas y bañeras','Salón','Comedor','Comedor y salón de diseño','Dormitorio','Infantil','Oficina','Exterior','Decoración','Iluminación','Carpintería','Construcción','Otros'],N={};
  for(const k of ORD)if(CAT[k])N[k]=CAT[k];for(const k of Object.keys(CAT))if(!N[k])N[k]=CAT[k];for(const k of Object.keys(CAT))delete CAT[k];Object.assign(CAT,N);
