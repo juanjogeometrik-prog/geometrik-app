@@ -1988,7 +1988,7 @@ const newPid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function bumpLocal(k){LUPD[k]=Date.now();lset(SUPD,JSON.stringify(LUPD));return LUPD[k];}
 function saveIdx(){lset(PIDX,JSON.stringify(PROJ));}
 function projMeta(){let m=PROJ.find(p=>p.id===S.pid);if(!m){m={id:S.pid};PROJ.unshift(m);}Object.assign(m,{name:S.name||'Proyecto',upd:S.upd||Date.now(),rooms:S.rooms.length,client:S.client||null,imgs:(S.imgs||[]).length});delete m.del;saveIdx();return m;}
-function persistProject(){if(!S.pid)S.pid=newPid();if(!S.name)S.name='Proyecto';const j=JSON.stringify(S);lset(PKEY(S.pid),j);projMeta();
+function persistProject(){try{thumbSoon();}catch(e){}if(!S.pid)S.pid=newPid();if(!S.name)S.name='Proyecto';const j=JSON.stringify(S);lset(PKEY(S.pid),j);projMeta();
  if(j.length<240000)cloudPut('p_'+S.pid,{name:S.name,upd:S.upd||Date.now(),rooms:S.rooms.length,client:S.client||null,json:j});else{CL.big=true;syncUI();}}
 // nube
 const CL={db:null,uid:null,first:false,docs:{},err:null,ok:0,big:false};const WQ={},WT={},WB={};
@@ -4013,6 +4013,14 @@ function setClient(cid){S.client=cid||null;const c=cliOf(cid);if(c){const P=PRI(
 /* ---------- Inicio: clientes, carpetas y proyectos ---------- */
 let HLIST=false,HOMEALL=false,HOMEMORE=null,HOMEC=null,HQ='',HPICK=null,HFORM=null,HMOVE=null;
 function relT(t){if(!t)return'';const s=(Date.now()-t)/1000;if(s<60)return'hace un momento';if(s<3600)return'hace '+Math.round(s/60)+' min';if(s<86400)return'hace '+Math.round(s/3600)+' h';const d=Math.round(s/86400);return d===1?'hace 1 día':d<30?'hace '+d+' días':new Date(t).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'});}
+/* Miniatura real del proyecto: vista 3D desde arriba en diagonal, guardada en el dispositivo */
+let THT=0,THLAST=0;
+function snapThumb(){try{if(!S||!S.pid||!R3||!S.rooms||!S.rooms.length)return;const{re,sc}=R3,B=bbox(),c=new THREE.Vector3((B.X0+B.X1)/2,0,(B.Z0+B.Z1)/2),D=Math.max(B.X1-B.X0,B.Z1-B.Z0,3),W=480,H=285,cam=new THREE.PerspectiveCamera(36,W/H,.1,300);
+ cam.position.set(c.x+D*.5,D*.95+1.2,c.z+D*.78);cam.lookAt(c);cam.updateMatrixWorld(true);const prevWM=S.wallMode;wallVis(cam.position,c);const bx=R3.box.visible;R3.box.visible=false;
+ const old=re.getSize(new THREE.Vector2()),pr=re.getPixelRatio();re.setPixelRatio(1);re.setSize(W,H,false);re.render(sc,cam);const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');g.fillStyle='#f4f1ea';g.fillRect(0,0,W,H);g.drawImage(re.domElement,0,0,W,H);
+ re.setPixelRatio(pr);re.setSize(old.x,old.y,false);R3.box.visible=bx;S.wallMode=prevWM;try{if(typeof wallVis==='function'&&view==='3d')wallVis(R3.cam.position,R3.ctl.target);}catch(e){}
+ const url=cv.toDataURL('image/jpeg',.78);THLAST=Date.now();IDB.put('pt:'+S.pid,url).catch(()=>{});}catch(e){console.warn('thumb',e);}}
+function thumbSoon(){clearTimeout(THT);THT=setTimeout(()=>{if(Date.now()-THLAST>20000)snapThumb();},4000);}
 function projThumb(cv,P){const g=cv.getContext('2d'),W=cv.width,H=cv.height;g.clearRect(0,0,W,H);const R=(P&&P.rooms)||[];if(!R.length){g.strokeStyle='#cbbfa9';g.setLineDash([6,5]);g.lineWidth=2;g.strokeRect(W*.3,H*.25,W*.4,H*.5);return;}
  let X0=1e9,X1=-1e9,Z0=1e9,Z1=-1e9;for(const r of R){const b=rb(r);X0=Math.min(X0,b.x0);X1=Math.max(X1,b.x1);Z0=Math.min(Z0,b.z0);Z1=Math.max(Z1,b.z1);}
  const k=Math.min((W-28)/(X1-X0+.5),(H-24)/(Z1-Z0+.5)),ox=(W-(X1-X0)*k)/2-X0*k,oz=(H-(Z1-Z0)*k)/2-Z0*k,t=Math.max(2,.22*k);
@@ -4054,8 +4062,8 @@ function renderHome(){const box=$('#homeIn');
   ${rec.length?`<section><h2>Últimos proyectos trabajados</h2><div class="hgrid h4">${rec.map(recCard).join('')}</div></section>`:''}
   <p class="note hfoot">¿Quieres ver cómo funciona? <button class="lnk" data-h="tpl">Abrir un proyecto de ejemplo</button></p>`;
   const qi=$('#hQ');if(qi){qi.oninput=()=>{HQ=qi.value;const pos=qi.selectionStart;renderHome();const n=$('#hQ');if(n){n.focus();try{n.setSelectionRange(pos,pos);}catch(_){}}};}}
- $$('#homeIn canvas[data-th]').forEach(cv=>{let P=null;try{P=readProject(cv.dataset.th);}catch(e){}projThumb(cv,P);});}
-function openHome(cid){HOMEMORE=null;HMOVE=null;delArm=null;HPICK=null;HFORM=null;if(cid!==undefined){HOMEC=cid;HLIST=false;}if(DR)drawEnd();renderHome();$('#home').classList.add('on');$('#home').scrollTop=0;}
+ $$('#homeIn canvas[data-th]').forEach(cv=>{let P=null;try{P=readProject(cv.dataset.th);}catch(e){}projThumb(cv,P);IDB.get('pt:'+cv.dataset.th).then(u=>{if(!u)return;const im=new Image();im.onload=()=>{const g=cv.getContext('2d'),W=cv.width,H=cv.height,k=Math.max(W/im.width,H/im.height),w=im.width*k,h=im.height*k;g.clearRect(0,0,W,H);g.drawImage(im,(W-w)/2,(H-h)/2,w,h);};im.src=u;}).catch(()=>{});});}
+function openHome(cid){try{snapThumb();}catch(e){}HOMEMORE=null;HMOVE=null;delArm=null;HPICK=null;HFORM=null;if(cid!==undefined){HOMEC=cid;HLIST=false;}if(DR)drawEnd();renderHome();$('#home').classList.add('on');$('#home').scrollTop=0;}
 function closeHome(){$('#home').classList.remove('on');}
 function newEmpty(name){blank();S.rooms=[];S.objs=[];S.name=name||'Proyecto nuevo';inval();rebuildAll();redraw();commit();titleUI();}
 function startNew(kind,cid){const c=cid&&cid!=='-'?cliOf(cid):null;newEmpty(c?'Proyecto '+c.name:'Proyecto nuevo');if(c)setClient(c.id);closeHome();setStep('plan');
