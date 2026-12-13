@@ -370,6 +370,9 @@ tr.tot td{font-weight:800;font-size:15px;border-bottom:0}
   <div class="row" style="align-items:end"><label class="f" style="grid-column:span 2">Proyecto abierto<input id="pName" maxlength="60"></label><button class="btn pri" data-m="pnew">Nuevo</button><button class="btn" data-m="home">Inicio</button><button class="btn" data-m="gal">Imágenes</button><button class="btn" data-m="mini">Vista 3D pequeña</button></div>
   <div id="pList" style="margin-top:8px"></div>
   <p class="note" id="syncNote"></p>
+  <h4>Copia de seguridad</h4>
+  <p class="note" style="margin:0 0 6px">Guarda en un archivo todos tus clientes, proyectos e imágenes de este navegador, o recupéralos en otro ordenador o en otra dirección de la app.</p>
+  <div class="btns"><button class="btn pri" data-m="bk">Descargar copia</button><label class="btn">Restaurar copia<input type="file" id="bkIn" accept=".json,application/json" hidden></label></div>
   <h4>Importar plano</h4>
   <div class="btns"><label class="btn pri">DWG, DXF, PDF o imagen<input type="file" id="planIn" accept=".pdf,.dxf,.dwg,.png,.jpg,.jpeg,.webp,application/pdf,image/*" hidden></label></div>
   <div id="impOpts" style="display:none;margin-top:10px"></div>
@@ -1100,6 +1103,22 @@ function setDXF(segs,fl){let x0=1e18,y0=1e18,x1=-1e18,y1=-1e18;for(let i=0;i<seg
 const IDB={p:null,open(){if(!this.p)this.p=new Promise((res,rej)=>{try{const r=indexedDB.open('geometrik-planos',1);r.onupgradeneeded=()=>r.result.createObjectStore('ud');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}catch(e){rej(e);}});return this.p;},
  async tx(mode,fn){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction('ud',mode),st=t.objectStore('ud'),q=fn(st);t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error);});},
  put(k,v){return this.tx('readwrite',s=>s.put(v,k));},get(k){return this.tx('readonly',s=>s.get(k));},del(k){return this.tx('readwrite',s=>s.delete(k));}};
+/* ---------- Copia de seguridad completa (clientes, proyectos, imágenes) ---------- */
+const b2d=b=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(f.result);f.onerror=()=>rej(f.error);f.readAsDataURL(b);});
+async function bkEnc(v){if(v instanceof Blob)return{__blob:await b2d(v)};if(v instanceof ArrayBuffer)return{__ab:await b2d(new Blob([v]))};return v;}
+async function bkDec(v){if(v&&typeof v==='object'&&(v.__blob||v.__ab)){const r=await fetch(v.__blob||v.__ab),b=await r.blob();return v.__ab?await b.arrayBuffer():b;}return v;}
+async function backupAll(){toast('Preparando la copia…');try{try{commit();}catch(e){}const ls={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k==='gkCloudSess')continue;ls[k]=localStorage.getItem(k);}
+ const keys=await IDB.tx('readonly',st=>st.getAllKeys()),vals=await IDB.tx('readonly',st=>st.getAll()),idb=[];for(let i=0;i<keys.length;i++)idb.push([keys[i],await bkEnc(vals[i])]);
+ const d=new Date(),n='Geometrik copia '+d.toISOString().slice(0,10)+'.json',blob=new Blob([JSON.stringify({app:'geometrik-estudio3d',v:1,date:d.toISOString(),ls,idb})],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=n;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);
+ toast('Copia descargada: '+(cliN()+' clientes, ')+(Object.keys(ls).filter(k=>k.startsWith('estudio3d-p-')).length)+' proyectos');}catch(e){console.warn(e);toast('No se pudo hacer la copia: '+e.message);}}
+function cliN(){try{return(JSON.parse(localStorage.getItem('gk-clients')||'[]')||[]).length;}catch(e){return 0;}}
+async function restoreAll(file){try{const j=JSON.parse(await file.text());if(!j||j.app!=='geometrik-estudio3d'||!j.ls)return toast('Ese archivo no es una copia de Geometrik · Estudio 3D');
+ const np=Object.keys(j.ls).filter(k=>k.startsWith('estudio3d-p-')).length;if(!confirm('Se van a recuperar '+np+' proyectos con sus clientes e imágenes. Si alguno ya existe en este navegador, se sustituirá por el de la copia. ¿Continuar?'))return;
+ for(const[k,v]of Object.entries(j.ls)){try{localStorage.setItem(k,v);}catch(e){}}for(const[k,v]of j.idb||[])await IDB.put(k,await bkDec(v));
+ toast('Copia recuperada. Recargando…');setTimeout(()=>location.reload(),900);}catch(e){console.warn(e);toast('No se pudo leer la copia: '+e.message);}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-m="bk"]');if(b)backupAll();});
+document.addEventListener('change',e=>{if(e.target.id==='bkIn'&&e.target.files[0]){restoreAll(e.target.files[0]);e.target.value='';}});
 function udKey(pid){return UKEY+'-'+(pid||S.pid);}
 function saveUD(){if(!UD)return;const k=udKey(),v=UD.kind==='img'?{kind:'img',src:UD.src}:{kind:'dxf',segs:UD.segs,tx:UD.tx||[],fl:UD.fl||null};
  IDB.put(k,v).then(()=>{try{localStorage.removeItem(k);}catch(e){}}).catch(()=>{try{localStorage.setItem(k,JSON.stringify(UD.kind==='img'?v:{kind:'dxf',segs:Array.from(UD.segs,x=>Math.round(x*1000)/1000),tx:UD.tx||[],fl:UD.fl?Array.from(UD.fl).join(''):''}));}catch(e){toast('El plano es muy pesado para guardarlo en este dispositivo: se perderá al cerrar');}});}
