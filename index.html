@@ -707,7 +707,7 @@ function wardStack(o){if(!isWardM(o))return;
  else if(o.stk){o.e=0;delete o.stk;o.mod.pl=.08;}}
 function wardBase(o,tol){const hw=v=>v.w/2,ov=p=>{if(p.id===o.id||!isWardM(p)||p.r!==o.r)return 0;const ax=o.r%180===0?'x':'z',dd=Math.abs(o[ax==='x'?'z':'x']-p[ax==='x'?'z':'x']);if(dd>tol)return 0;const a=Math.max(o[ax]-hw(o),p[ax]-hw(p)),b=Math.min(o[ax]+hw(o),p[ax]+hw(p));return(b-a)/Math.min(o.w,p.w);};
  const above=new Set();let ch=true;above.add(o.id);while(ch){ch=false;for(const p of S.objs)if(p.stk&&above.has(p.stk)&&!above.has(p.id)){above.add(p.id);ch=true;}}
- const r=roomAt(o.x,o.z),RH=r?r.h:2.6;return S.objs.filter(p=>!above.has(p.id)&&!p.mod.desk&&!p.mod.solid&&ov(p)>.8&&(p.e||0)+p.h+o.h<=RH+.01).sort((a,b)=>((b.e||0)+b.h)-((a.e||0)+a.h))[0]||null;}
+ const r=roomAt(o.x,o.z),RH=r?r.h:2.6;return S.objs.filter(p=>!above.has(p.id)&&ov(p)>.8&&p.mod&&!p.mod.desk&&!p.mod.solid&&(p.e||0)+p.h+o.h<=RH+.01).sort((a,b)=>((b.e||0)+b.h)-((a.e||0)+a.h))[0]||null;}
 let FREEK=false;addEventListener('keydown',e=>{if(e.key==='Alt')FREEK=true;});addEventListener('keyup',e=>{if(e.key==='Alt')FREEK=false;});addEventListener('blur',()=>{FREEK=false;});
 function place0(o,x,z){
  if(OPEN(o.t))return placeOpening(o,x,z);
@@ -969,10 +969,19 @@ function drawPlanCore(W){
  const r=CUR();if(roomSel&&r){const b=rb(r);g.strokeStyle='#A07C4A';g.lineWidth=2;g.setLineDash([6,4]);g.strokeRect(SX(b.x0)+1,SY(b.z0)+1,r.w*sc-2,r.l*sc-2);g.setLineDash([]);
   for(const[h,x,y]of handles(r)){g.fillStyle='#fff';g.strokeStyle='#A07C4A';g.lineWidth=2;g.beginPath();g.arc(x,y,7,0,7);g.fill();g.stroke();}
   g.font='800 10px Jost,system-ui';g.textAlign='center';const L={N:'A',E:'B',S:'C',W:'D'};for(const[s,x,y]of handles(r)){const nx=s==='W'?16:s==='E'?-16:0,ny=s==='N'?18:s==='S'?-14:4;g.fillStyle='#A07C4A';g.fillText(L[s],x+nx,y+ny);}}
- // distancias del objeto seleccionado
- const o=SO();if(o&&!OPEN(o.t)){const rr=roomAt(o.x,o.z)||nearestRoom(o.x,o.z),b=rb(rr),[ex,ez]=ext(o);g.setLineDash([4,4]);g.strokeStyle='#A07C4A';g.lineWidth=1.5;g.font='700 11px Jost,system-ui';g.textAlign='center';
-  for(const[a,bb,c2,d,sd]of[[o.x-ex,o.z,b.x0,o.z,'W'],[o.x+ex,o.z,b.x1,o.z,'E'],[o.x,o.z-ez,o.x,b.z0,'N'],[o.x,o.z+ez,o.x,b.z1,'S']]){const dist=Math.abs(c2-a)+Math.abs(d-bb);if(dist<.02)continue;
-   g.beginPath();g.moveTo(SX(a),SY(bb));g.lineTo(SX(c2),SY(d));g.stroke();const lx=SX((a+c2)/2),ly=SY((bb+d)/2),txt=cm(dist);g.setLineDash([]);const tw=g.measureText(txt).width+8;g.fillStyle='#A07C4A';g.fillRect(lx-tw/2-3,ly-10,tw+6,20);g.fillStyle='#fff';g.fillText(txt,lx,ly+4);DISTL.push({x:lx-tw/2-3,y:ly-10,w:tw+6,h:20,sd,o:o.id,dist,room:rr.id});g.setLineDash([4,4]);}
+ // distancias del objeto seleccionado: hasta la pared o hasta el mueble / columna más cercano, y el hueco libre
+ const o=SO();if(o&&!OPEN(o.t)){const rr=roomAt(o.x,o.z)||nearestRoom(o.x,o.z),b=rb(rr),[ex,ez]=ext(o);
+  const obs=S.objs.filter(p=>p.id!==o.id&&!OPEN(p.t)&&p.t!=='rug'&&p.t!=='downlight'&&vOver(o,p)).map(p=>{const[px,pz]=ext(p);return{x0:p.x-px,x1:p.x+px,z0:p.z-pz,z1:p.z+pz,n:p.n};});
+  const ovz=q=>Math.min(q.z1,o.z+ez)-Math.max(q.z0,o.z-ez)>.01,ovx=q=>Math.min(q.x1,o.x+ex)-Math.max(q.x0,o.x-ex)>.01;
+  let W=b.x0,E=b.x1,N=b.z0,Sd=b.z1,wN='',eN='',nN='',sN='';for(const q of obs){if(ovz(q)){if(q.x1<=o.x-ex+.005&&q.x1>W){W=q.x1;wN=q.n;}if(q.x0>=o.x+ex-.005&&q.x0<E){E=q.x0;eN=q.n;}}if(ovx(q)){if(q.z1<=o.z-ez+.005&&q.z1>N){N=q.z1;nN=q.n;}if(q.z0>=o.z+ez-.005&&q.z0<Sd){Sd=q.z0;sN=q.n;}}}
+  const lab=(lx,ly,txt,col,L)=>{g.setLineDash([]);g.font='700 11px Jost,system-ui';g.textAlign='center';const tw=g.measureText(txt).width+8;g.fillStyle=col;g.fillRect(lx-tw/2-3,ly-10,tw+6,20);g.fillStyle='#fff';g.fillText(txt,lx,ly+4);DISTL.push(Object.assign({x:lx-tw/2-3,y:ly-10,w:tw+6,h:20,o:o.id,room:rr.id},L));};
+  g.strokeStyle='#A07C4A';g.lineWidth=1.5;
+  for(const[a1,b1,c2,d2,sd,edge]of[[o.x-ex,o.z,W,o.z,'W',W],[o.x+ex,o.z,E,o.z,'E',E],[o.x,o.z-ez,o.x,N,'N',N],[o.x,o.z+ez,o.x,Sd,'S',Sd]]){const dist=Math.abs(c2-a1)+Math.abs(d2-b1);if(dist<.02)continue;
+   g.setLineDash([4,4]);g.beginPath();g.moveTo(SX(a1),SY(b1));g.lineTo(SX(c2),SY(d2));g.stroke();lab(SX((a1+c2)/2),SY((b1+d2)/2),cm(dist),'#A07C4A',{sd,dist,edge});}
+  // hueco libre entre obstáculos (azul): tócalo para ajustar el mueble al hueco
+  const hz=(x0,x1,y,ax)=>{const X0=SX(x0),X1=SX(x1),Y=SY(y);g.setLineDash([]);g.strokeStyle='#2a7ab8';g.lineWidth=1.2;g.beginPath();if(ax==='x'){g.moveTo(X0,Y);g.lineTo(X1,Y);g.moveTo(X0,Y-5);g.lineTo(X0,Y+5);g.moveTo(X1,Y-5);g.lineTo(X1,Y+5);}else{g.moveTo(Y,X0);g.lineTo(Y,X1);g.moveTo(Y-5,X0);g.lineTo(Y+5,X0);g.moveTo(Y-5,X1);g.lineTo(Y+5,X1);}g.stroke();};
+  if((wN||eN)&&E-W>.02){const y=o.z+ez+Math.max(.12,22/sc);hz(W,E,y,'x');lab(SX((W+E)/2),SY(y),'hueco '+cm(E-W),'#2a7ab8',{sd:'HX',dist:E-W,a:W,b:E});}
+  if((nN||sN)&&Sd-N>.02){const x=o.x+ex+Math.max(.12,22/sc),X=SX(x);g.setLineDash([]);g.strokeStyle='#2a7ab8';g.lineWidth=1.2;g.beginPath();g.moveTo(X,SY(N));g.lineTo(X,SY(Sd));g.moveTo(X-5,SY(N));g.lineTo(X+5,SY(N));g.moveTo(X-5,SY(Sd));g.lineTo(X+5,SY(Sd));g.stroke();lab(X,SY((N+Sd)/2),'hueco '+cm(Sd-N),'#2a7ab8',{sd:'HZ',dist:Sd-N,a:N,b:Sd});}
   g.setLineDash([]);}
  drawToolMarks(g);if(!EXP||EXP.secs)secMarks(g,sc);instLegend(g);
 }
@@ -3885,7 +3894,9 @@ let DISTL=[];
 function distEdit(L){const o=S.objs.find(q=>q.id===L.o),r=RM(L.room);if(!o||!r)return;const st=$('#stage').getBoundingClientRect(),cr=pc.getBoundingClientRect(),box=$('#distBox'),inp=$('#distIn');
  box.style.left=(cr.left-st.left+L.x+L.w/2-50)+'px';box.style.top=(cr.top-st.top+L.y-6)+'px';box.style.display='flex';inp.value=Math.round(L.dist*100);inp.focus();inp.select();
  const done=ok=>{box.style.display='none';inp.onkeydown=inp.onblur=null;if(!ok)return;const v=parseFloat(String(inp.value).replace(',','.'))/100;if(!(v>=0))return;const b=rb(r),[ex,ez]=ext(o);
-  if(L.sd==='W')o.x=mm(b.x0+v+ex);if(L.sd==='E')o.x=mm(b.x1-v-ex);if(L.sd==='N')o.z=mm(b.z0+v+ez);if(L.sd==='S')o.z=mm(b.z1-v-ez);syncObj(o);redraw();renderProps();commit();};
+  const eg=L.edge??{W:b.x0,E:b.x1,N:b.z0,S:b.z1}[L.sd];if(L.sd==='W')o.x=mm(eg+v+ex);if(L.sd==='E')o.x=mm(eg-v-ex);if(L.sd==='N')o.z=mm(eg+v+ez);if(L.sd==='S')o.z=mm(eg-v-ez);
+  if(L.sd==='HX'||L.sd==='HZ'){const ax=L.sd==='HX'?'x':'z',alongW=(o.r%180===0)===(ax==='x');if(v>L.dist+.001){toast('El hueco mide '+cm(L.dist)+' cm');return;}if(alongW)o.w=mm(v);else o.d=mm(v);const[nx,nz]=ext(o);if(ax==='x')o.x=mm(L.a+nx);else o.z=mm(L.a+nz);try{build3DObj(o);}catch(_){}toast((alongW?'Ancho':'Fondo')+' ajustado a '+Math.round(v*100)+' cm');}
+  syncObj(o);redraw();renderProps();commit();};
  inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();done(true);}else if(e.key==='Escape'){e.preventDefault();done(false);}};inp.onblur=()=>done(true);}
 pc.addEventListener('pointerdown',e=>{if(view!=='2d'||!DISTL.length||DR)return;const r=pc.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;const L=DISTL.find(q=>x>=q.x-4&&x<=q.x+q.w+4&&y>=q.y-4&&y<=q.y+q.h+4);if(!L)return;e.preventDefault();e.stopImmediatePropagation();distEdit(L);},true);
 
