@@ -698,7 +698,7 @@ function resolveColl(o,b,axis){if(!coll(o)||!hitsOf(o).length)return true;const 
  for(const p of S.objs){if(p.id===o.id||!coll(p)||!vOver(o,p))continue;const[px,pz]=ext(p),C=[];if(axis!=='z')C.push([p.x+px+ex,z0],[p.x-px-ex,z0]);if(axis!=='x')C.push([x0,p.z+pz+ez],[x0,p.z-pz-ez]);
   for(const[cx,cz]of C){if(!inRoom(cx,cz))continue;o.x=cx;o.z=cz;if(!hitsOf(o).length){const d=Math.hypot(cx-x0,cz-z0);if(!best||d<best.d)best={x:cx,z:cz,d};}}}
  if(best){o.x=mm(best.x);o.z=mm(best.z);return true;}o.x=x0;o.z=z0;return false;}
-function place(o,x,z){if(isWardM(o)){const ox=o.x,oz=o.z;o.x=x;o.z=z;const b=wardBase(o,.45);o.x=ox;o.z=oz;if(b)o.e=mm((b.e||0)+b.h);else if(o.stk)o.e=0;}const R=place0(o,x,z);try{wardStack(o);}catch(e){console.warn(e);}return R;}
+function place(o,x,z){if(isWardM(o)&&!FREEK){const ox=o.x,oz=o.z;o.x=x;o.z=z;const b=wardBase(o,.45);o.x=ox;o.z=oz;if(b)o.e=mm((b.e||0)+b.h);else if(o.stk)o.e=0;}const R=place0(o,x,z);try{if(!FREEK)wardStack(o);}catch(e){console.warn(e);}return R;}
 /* Módulos de armario apilables: uno encima de otro (cajones abajo, estantes con correderas arriba) */
 const isWardM=o=>o&&o.t==='mod'&&o.mod&&o.mod.body==='wardrobe';
 function wardStack(o){if(!isWardM(o))return;
@@ -707,9 +707,11 @@ function wardStack(o){if(!isWardM(o))return;
  else if(o.stk){o.e=0;delete o.stk;o.mod.pl=.08;}}
 function wardBase(o,tol){const hw=v=>v.w/2,ov=p=>{if(p.id===o.id||!isWardM(p)||p.r!==o.r)return 0;const ax=o.r%180===0?'x':'z',dd=Math.abs(o[ax==='x'?'z':'x']-p[ax==='x'?'z':'x']);if(dd>tol)return 0;const a=Math.max(o[ax]-hw(o),p[ax]-hw(p)),b=Math.min(o[ax]+hw(o),p[ax]+hw(p));return(b-a)/Math.min(o.w,p.w);};
  const above=new Set();let ch=true;above.add(o.id);while(ch){ch=false;for(const p of S.objs)if(p.stk&&above.has(p.stk)&&!above.has(p.id)){above.add(p.id);ch=true;}}
- return S.objs.filter(p=>!above.has(p.id)&&ov(p)>.5).sort((a,b)=>((b.e||0)+b.h)-((a.e||0)+a.h))[0]||null;}
+ const r=roomAt(o.x,o.z),RH=r?r.h:2.6;return S.objs.filter(p=>!above.has(p.id)&&!p.mod.desk&&!p.mod.solid&&ov(p)>.8&&(p.e||0)+p.h+o.h<=RH+.01).sort((a,b)=>((b.e||0)+b.h)-((a.e||0)+a.h))[0]||null;}
+let FREEK=false;addEventListener('keydown',e=>{if(e.key==='Alt')FREEK=true;});addEventListener('keyup',e=>{if(e.key==='Alt')FREEK=false;});addEventListener('blur',()=>{FREEK=false;});
 function place0(o,x,z){
  if(OPEN(o.t))return placeOpening(o,x,z);
+ if(FREEK&&!o.m){const r=roomAt(x,z)||nearestRoom(x,z);if(r){const b=rb(r),[ex,ez]=ext(o);x=clamp(x,b.x0+ex,Math.max(b.x0+ex,b.x1-ex));z=clamp(z,b.z0+ez,Math.max(b.z0+ez,b.z1-ez));}o.x=mm(x);o.z=mm(z);return;}
  const r=roomAt(x,z)||nearestRoom(x,z);if(!r)return;const b=rb(r);
  if(S.grid){x=Math.round(x/.05)*.05;z=Math.round(z/.05)*.05;}
  if(o.t==='downlight')o.e=mm(Math.max(0,(r.ft||r.h)-o.h));
