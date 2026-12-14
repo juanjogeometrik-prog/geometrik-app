@@ -166,7 +166,7 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
   <div id="toast"></div>
   <div id="soloBar"><button data-sv="2d">Planta</button><button data-sv="alz">Alzado</button><button data-sv="3d">3D</button><button data-layers>Capas</button><button id="soloExit" class="pri">Salir ✕</button></div>
   <div id="gal"><div id="galHead"></div><div id="galBody"></div></div>
-  <div id="home"><div class="htop"><div class="brand"><span class="gmark" id="homeLogo" role="img" aria-label="Geometrik Estudio 3D"><svg class="gsym" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="square" aria-hidden="true"><path d="M50 12H12v40h40V34H33"/><path d="M50 12v9"/><path d="M50 21a13 13 0 0 1-13 13" stroke-width="1.6"/></svg><span class="gwm"><b>GEOMETRIK</b><small>ESTUDIO 3D</small></span></span></div><span class="hsp"></span><button class="btn" data-h="close">Volver al proyecto</button></div><div id="homeIn"></div></div>
+  <div id="home"><div class="htop"><div class="brand"><span class="gmark" id="homeLogo" role="img" aria-label="Geometrik Estudio 3D"><svg class="gsym" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="square" aria-hidden="true"><path d="M50 12H12v40h40V34H33"/><path d="M50 12v9"/><path d="M50 21a13 13 0 0 1-13 13" stroke-width="1.6"/></svg><span class="gwm"><b>GEOMETRIK</b><small>ESTUDIO 3D</small></span></span></div><span class="hsp"></span><button class="btn" data-h="ajustes" style="margin-right:8px">⚙ Ajustes</button><button class="btn" data-h="close">Volver al proyecto</button></div><div id="homeIn"></div></div>
   <div id="welcome" style="display:none"><div class="wc"><span class="ttl">Empieza tu proyecto</span><p>Elige cómo quieres arrancar. Podrás cambiarlo todo después.</p>
    <button class="wb pri" data-w="imp"><b>Importar plano</b><small>DWG, DXF, PDF o foto. Las estancias se crean solas.</small></button>
    <button class="wb" data-w="tpl"><b>Usar una plantilla</b><small>Cocina, baño, salón, dormitorio o vivienda completa.</small></button>
@@ -360,7 +360,8 @@ tr.tot td{font-weight:800;font-size:15px;border-bottom:0}
 #menu{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:flex-end;justify-content:center;z-index:20}
 #menu.on{display:flex}
 #menu .sheet{background:var(--card);width:min(560px,100%);border-radius:18px 18px 0 0;padding:16px 16px 24px;max-height:88vh;overflow:auto}
-@media(min-width:700px){#menu{align-items:center}#menu .sheet{border-radius:18px}}
+@media(min-width:700px){#menu{align-items:center}#menu .sheet{border-radius:18px}
+#menu:not(.mset) .gset{display:none}#menu.mset .gproj{display:none}#menu.mset{z-index:80}#menu .stitle{display:none}#menu.mset .stitle{display:block;font:600 22px/1.2 'Cormorant Garamond',Georgia,serif;margin:2px 0 6px}}
 #menu .tp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #menu .tp button{text-align:left;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:700;font-size:14px;min-height:56px}
 #menu .tp button small{display:block;font-weight:500;color:var(--mut);font-size:12px}
@@ -369,21 +370,23 @@ tr.tot td{font-weight:800;font-size:15px;border-bottom:0}
 <div id="builder"><div class="sheet"><div class="bgrid"><div class="bprev"><b class="ttl">Constructor de módulos</b><div id="bView" class="seg" style="display:none;margin-top:8px;width:max-content"><button data-bv="front" class="on">Frente</button><button data-bv="int">Interior</button></div><canvas id="bPrev"></canvas><p id="bInfo" class="note"></p></div><div id="bForm"></div></div></div></div>
 <div id="renderDlg"><div class="sheet"><b class="ttl">Render</b><p class="note" style="margin-top:2px">Imagen de alta resolución con sombras suaves, oclusión ambiental, reflejos y brillo de las luces.</p><div id="rdForm"></div><div id="rdOut"></div></div></div>
 <div id="printDlg"><div class="sheet"><b class="ttl">Imprimir planos a escala</b><p class="note" style="margin-top:2px">Plantas y alzados en A4 o A3, a 1:20, 1:50 o 1:100, con cajetín. Si un dibujo no cabe a la escala elegida se pasa a la siguiente.</p><div id="prForm"></div><div id="prOut"></div></div></div>
-<div id="menu"><div class="sheet">
-  <h4>Proyectos</h4>
+<div id="menu"><div class="sheet"><div class="stitle">Ajustes</div>
+  <div class="gproj"><h4>Proyectos</h4>
   <div class="row" style="align-items:end"><label class="f" style="grid-column:span 2">Proyecto abierto<input id="pName" maxlength="60"></label><button class="btn pri" data-m="pnew">Nuevo</button><button class="btn" data-m="home">Inicio</button><button class="btn" data-m="gal">Imágenes</button><button class="btn" data-m="mini">Vista 3D pequeña</button></div>
   <div id="pList" style="margin-top:8px"></div>
-  <p class="note" id="syncNote"></p>
-  <h4>Copia de seguridad</h4>
+  <p class="note" id="syncNote"></p><p class="note">Datos del estudio, copia de seguridad, catálogos y cuenta están en <b>Inicio → ⚙ Ajustes</b>.</p></div>
+  <div class="gset"><h4>Datos del estudio</h4><p class="note" style="margin:0 0 6px">Salen en el cajetín de los planos, los PDF y las hojas de fabricación.</p><div id="stuSet"></div>
+ <h4>Copia de seguridad</h4>
   <p class="note" style="margin:0 0 6px">Guarda en un archivo todos tus clientes, proyectos e imágenes de este navegador, o recupéralos en otro ordenador o en otra dirección de la app.</p>
   <div class="btns"><button class="btn pri" data-m="bk">Descargar copia</button><label class="btn">Restaurar copia<input type="file" id="bkIn" accept=".json,application/json" hidden></label></div>
-  <h4>Importar plano</h4>
+  <h4>Cuenta de render en la nube</h4><div id="accSet" class="note"></div></div>
+ <div class="gproj"><h4>Importar plano</h4>
   <div class="btns"><label class="btn pri">DWG, DXF, PDF o imagen<input type="file" id="planIn" accept=".pdf,.dxf,.dwg,.png,.jpg,.jpeg,.webp,application/pdf,image/*" hidden></label></div>
   <div id="impOpts" style="display:none;margin-top:10px"></div>
   <p class="note">El plano queda como calco bajo la planta: ajusta la escala con una medida conocida y dibuja las estancias encima. Admite DWG (AutoCAD 2000 a 2018 aprox.), DXF, PDF e imágenes.</p>
-  <h4>Plantillas</h4>
+  </div><div class="gproj"><h4>Plantillas</h4>
   <div class="tp" id="tpls"></div>
-  <h4>Catálogos de fabricantes</h4>
+  </div><div class="gset"><h4>Catálogos de fabricantes</h4>
   <div id="catList" class="note" style="margin:0 0 8px"></div>
   <div class="btns">
     <label class="btn pri">Importar catálogo .csv / .json<input type="file" id="catIn" accept=".csv,.json,.txt,text/csv,application/json" hidden></label>
@@ -395,7 +398,7 @@ tr.tot td{font-weight:800;font-size:15px;border-bottom:0}
     <div class="btns" style="margin-top:6px"><button class="btn pri" data-m="catload">Instalar este catálogo</button><button class="btn" data-m="catcopy">Copiar</button></div>
     <p class="note">Columnas: fabricante; categoria; referencia; nombre; tipo; ancho; fondo; alto (en cm); altura_suelo; precio; color; color2. Separador «;» o «,». Tipos: base, drawers, dish, sink, hob, wall, hood, tall, fridge, island, stool, toilet, bidet, vanity, mirror, shower, bathtub, towel, shelf, sofa, ctable, dtable, chair, tvunit, rug, bed, wardrobe, nightstand, door, window, opening, radiator, plant, lamp, box.</p>
   </div>
-  <h4>Proyecto</h4>
+  </div><div class="gproj"><h4>Proyecto</h4>
   <div class="btns">
     <button class="btn" data-m="blank">Habitación vacía</button>
     <button class="btn pri" data-m="print">Imprimir planos (PDF a escala)</button>
@@ -407,7 +410,7 @@ tr.tot td{font-weight:800;font-size:15px;border-bottom:0}
     <textarea id="ioText" spellcheck="false"></textarea>
     <div class="btns" style="margin-top:6px"><button class="btn pri" data-m="import">Cargar este texto</button><button class="btn" data-m="copy">Copiar</button></div>
   </div>
-  <div id="shotBox" style="display:none;margin-top:10px"><img id="shotImg" alt="Captura de la vista" style="width:100%;border-radius:10px;border:1px solid var(--line)"><p class="note">Mantén pulsada la imagen (o clic derecho) para guardarla.</p></div>
+  <div id="shotBox" style="display:none;margin-top:10px"><img id="shotImg" alt="Captura de la vista" style="width:100%;border-radius:10px;border:1px solid var(--line)"><p class="note">Mantén pulsada la imagen (o clic derecho) para guardarla.</p></div></div>
   <div class="btns" style="margin-top:14px"><button class="btn" data-m="close">Cerrar</button></div>
 </div></div>
 
@@ -1173,6 +1176,16 @@ async function restoreAll(file){try{const j=JSON.parse(await file.text());if(!j|
  toast('Copia recuperada. Recargando…');setTimeout(()=>location.reload(),900);}catch(e){console.warn(e);toast('No se pudo leer la copia: '+e.message);}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-m="bk"]');if(b)backupAll();});
 document.addEventListener('change',e=>{if(e.target.id==='bkIn'&&e.target.files[0]){restoreAll(e.target.files[0]);e.target.value='';}});
+/* ---------- Ajustes generales (desde Inicio): estudio, copia, catálogos, cuenta ---------- */
+function openSettings(){const m=$('#menu');m.classList.add('mset','on');
+ const v=(k,l)=>`<label class="f">${l}<input data-st2="${k}" value="${esc(STU[k]||'')}" maxlength="80"></label>`;
+ $('#stuSet').innerHTML=`<div class="row">${v('arq','Autor / arquitecto')}${v('stu','Estudio')}</div><div class="row" style="margin-top:6px">${v('l1','Web')}${v('l2','Teléfonos')}${v('l3','Email')}</div><div class="btns" style="margin-top:8px">${STU.logo?`<img src="${STU.logo}" alt="Logo" style="height:34px;border:1px solid var(--line);border-radius:6px;padding:2px;background:#fff">`:''}<label class="btn">${STU.logo?'Cambiar logo':'Subir logo'}<input type="file" id="logoSet" accept="image/*" hidden></label>${STU.logo?'<button class="btn" data-m="logodel">Quitar logo</button>':''}</div>`;
+ const c=(typeof CSESS!=='undefined')&&CSESS.get();$('#accSet').innerHTML=c?`Conectado como <b>${esc(c.email||'')}</b> · <span id="cCred2">consultando créditos…</span>`:'Sin conectar. Para renderizar en la nube, entra con tu cuenta desde <b>Render → Motor: Nube</b>.';
+ if(c&&typeof cToken==='function')(async()=>{try{const t=await cToken();const r=await fetch(CLOUD.url+'/rest/v1/profiles?select=credits,plan',{headers:{apikey:CLOUD.anon,Authorization:'Bearer '+t}});const j=await r.json();const el=$('#cCred2');if(el&&j&&j[0])el.textContent=j[0].credits+' créditos · plan '+(j[0].plan||'free');}catch(e){const el=$('#cCred2');if(el)el.textContent='';}})();
+ try{applyCatalogs();}catch(e){}}
+$('#menu').addEventListener('change',e=>{const t=e.target;if(t.dataset.st2){STU[t.dataset.st2]=t.value.slice(0,80);try{localStorage.setItem(STK,JSON.stringify(STU));}catch(_){}try{cloudPut('studio',{data:STU,upd:bumpLocal('stu')},2500);}catch(_){}toast('Guardado');return;}
+ if(t.id==='logoSet'&&t.files[0]){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,400/Math.max(im.naturalWidth,im.naturalHeight)),cv=document.createElement('canvas');cv.width=Math.round(im.naturalWidth*k);cv.height=Math.round(im.naturalHeight*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);STU.logo=cv.toDataURL('image/png');try{localStorage.setItem(STK,JSON.stringify(STU));}catch(_){toast('Logo demasiado grande');}try{cloudPut('studio',{data:STU,upd:bumpLocal('stu')},500);}catch(_){}openSettings();toast('Logo guardado');};im.src=r.result;};r.readAsDataURL(t.files[0]);}});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-m="logodel"]');if(!b)return;delete STU.logo;try{localStorage.setItem(STK,JSON.stringify(STU));}catch(_){}openSettings();});
 function udKey(pid){return UKEY+'-'+(pid||S.pid);}
 function saveUD(){if(!UD)return;const k=udKey(),v=UD.kind==='img'?{kind:'img',src:UD.src}:{kind:'dxf',segs:UD.segs,tx:UD.tx||[],fl:UD.fl||null};
  IDB.put(k,v).then(()=>{try{localStorage.removeItem(k);}catch(e){}}).catch(()=>{try{localStorage.setItem(k,JSON.stringify(UD.kind==='img'?v:{kind:'dxf',segs:Array.from(UD.segs,x=>Math.round(x*1000)/1000),tx:UD.tx||[],fl:UD.fl?Array.from(UD.fl).join(''):''}));}catch(e){toast('El plano es muy pesado para guardarlo en este dispositivo: se perderá al cerrar');}});}
@@ -3025,7 +3038,7 @@ function renderBudgetOld(){
 
 /* ---------- Menú ---------- */
 $('#tpls').innerHTML=Object.entries(TPL).map(([k,v])=>`<button data-tpl="${k}">${esc(v[0])}<small>${esc(v[1])}</small></button>`).join('');
-$('#menuBtn').onclick=()=>{$('#menu').classList.add('on');delArm=null;renderProjects();$('#io').style.display='none';$('#shotBox').style.display='none';$('#catIo').style.display='none';};
+$('#menuBtn').onclick=()=>{$('#menu').classList.remove('mset');$('#menu').classList.add('on');delArm=null;renderProjects();$('#io').style.display='none';$('#shotBox').style.display='none';$('#catIo').style.display='none';};
 $('#menu').addEventListener('click',e=>{if(e.target.id==='menu')return $('#menu').classList.remove('on');const b=e.target.closest('button');if(!b)return;
  if(b.dataset.tpl){loadTpl(b.dataset.tpl);$('#menu').classList.remove('on');toast('Plantilla cargada');return;}
  const m=b.dataset.m;
@@ -4106,7 +4119,7 @@ function startNew(kind,cid){const c=cid&&cid!=='-'?cliOf(cid):null;newEmpty(c?'P
 $('#home').addEventListener('change',e=>{const s=e.target.closest('[data-hmv]');if(!s||!s.value)return;const id=s.dataset.hmv,cid=s.value==='-'?null:s.value;
  if(id===S.pid)setClient(cid);else{const P=readProject(id);if(P){P.client=cid;P.upd=Date.now();lset(PKEY(id),JSON.stringify(P));cloudPut('p_'+id,{name:P.name,upd:P.upd,rooms:(P.rooms||[]).length,json:JSON.stringify(P)});}}
  const m=PROJ.find(p=>p.id===id);if(m){m.client=cid;m.upd=Date.now();saveIdx();}HOMEMORE=null;HMOVE=null;renderHome();toast('Proyecto movido a '+(cid?cliOf(cid).name:'«Sin asignar»'));});
-$('#home').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+$('#home').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.h==='ajustes'){openSettings();return;}
  if(d.h==='imp'||d.h==='poly'||d.h==='rect'||d.h==='new'){const kind=d.h==='new'?'poly':d.h;if(HOMEC){startNew(kind,HOMEC);return;}HPICK={kind};renderHome();return;}
  if(d.pk){const k=HPICK.kind;HPICK=null;startNew(k,d.pk);return;}
  if(d.h==='pnew'){HFORM={after:HPICK};HPICK=null;renderHome();return;}
