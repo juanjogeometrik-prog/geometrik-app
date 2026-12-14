@@ -2100,8 +2100,8 @@ async function doRender(opt,onStep){if(!R3)throw new Error('3D no disponible');o
  const prev={amb:S.amb,pr:re.getPixelRatio(),size:re.getSize(new THREE.Vector2()),sm:sun.shadow.mapSize.x,exp:re.toneMappingExposure};
  if(opt.amb&&opt.amb!==S.amb){S.amb=opt.amb;applyAmb();}
  const inside=S.rooms.find(r=>{const b=rb(r);return rc.position.x>b.x0&&rc.position.x<b.x1&&rc.position.z>b.z0&&rc.position.z<b.z1&&rc.position.y<(r.ft||r.h);});
- const extra=new THREE.Group();sc.add(extra);
- if(inside)for(const r of S.rooms)ceilAdd(extra,r,true);
+ const extra=new THREE.Group();extra.name='GK|extra';sc.add(extra);if(CEG)CEG.visible=false;
+ for(const r of S.rooms)if(rc.position.y<(r.ft||r.h)-.02)ceilAdd(extra,r,true);
  const lights=[];sc.traverse(o=>{if(o.isPointLight&&!o.castShadow){o.castShadow=true;o.shadow.mapSize.set(1024,1024);o.shadow.bias=-.004;o.shadow.normalBias=.03;o.shadow.radius=4;lights.push(o);}});
  sun.shadow.mapSize.set(4096,4096);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
  wallVis(rc.position,inside?new THREE.Vector3(rc.position.x,0,rc.position.z).add(new THREE.Vector3(0,0,-1).applyQuaternion(rc.quaternion)):ctl.target);
@@ -2202,7 +2202,7 @@ async function doRenderPT(opt,onStep){if(!R3)throw new Error('3D no disponible')
  if(opt.pano)panoCam(rc);rc.near=.05;rc.far=80;rc.updateProjectionMatrix();rc.updateMatrixWorld(true);
  const prevAmb=S.amb;if(opt.amb&&opt.amb!==S.amb){S.amb=opt.amb;applyAmb();}
  const inside=S.rooms.find(r=>{const b=rb(r);return rc.position.x>b.x0&&rc.position.x<b.x1&&rc.position.z>b.z0&&rc.position.z<b.z1&&rc.position.y<(r.ft||r.h);});
- const extra=new THREE.Group();sc.add(extra);if(inside)for(const r of S.rooms)ceilAdd(extra,r,false);
+ const extra=new THREE.Group();extra.name='GK|extra';sc.add(extra);if(CEG)CEG.visible=false;for(const r of S.rooms)if(rc.position.y<(r.ft||r.h)-.02)ceilAdd(extra,r,false);
  wallVis(rc.position,inside?new THREE.Vector3(rc.position.x,0,rc.position.z).add(new THREE.Vector3(0,0,-1).applyQuaternion(rc.quaternion)):ctl.target);R3.box.visible=false;if(opt.pano)panoWalls();
  const cv=document.createElement('canvas');cv.width=W;cv.height=H;let r2=null,PS=null,pt=null,url;
  try{let LOST=false;cv.addEventListener('webglcontextlost',e=>{LOST=true;e.preventDefault();});r2=new T.WebGLRenderer({canvas:cv,preserveDrawingBuffer:true,antialias:false,powerPreference:'high-performance'});r2.setPixelRatio(1);r2.setSize(W,H,false);r2.toneMapping=T.ACESFilmicToneMapping;r2.toneMappingExposure=re.toneMappingExposure*(S.amb==='noche'?1.5:1.25);r2.outputColorSpace=T.SRGBColorSpace;
@@ -2229,6 +2229,11 @@ async function cToken(){const s=CSESS.get();if(!s)return null;if(Date.now()<s.ex
 async function cFn(action,body={}){const t=await cToken();if(!t)throw new Error('Inicia sesión en tu cuenta para usar el render en la nube');const r=await fetch(CLOUD.url+'/functions/v1/render',{method:'POST',headers:{Authorization:'Bearer '+t,apikey:CLOUD.anon,'Content-Type':'application/json'},body:JSON.stringify(Object.assign({action},body))});
  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('Error del servidor ('+r.status+')'));return j;}
 function cloudCost(q,w){return(q==='alta'?2:1)*(w>=3840?2:1);}
+/* Techo en la vista 3D: se ve cuando la cámara está por debajo de su altura */
+let CEG=null,CEK='';
+function ceilLive(sc,p){if(!S||!S.rooms)return;const k=JSON.stringify(S.rooms.map(r=>[r.id,r.x,r.z,r.w,r.l,r.h,r.ft,r.fos,r.fw,r.fosk,r.pts]));
+ if(k!==CEK||!CEG||CEG.parent!==sc){if(CEG){CEG.parent&&CEG.parent.remove(CEG);CEG.traverse(m=>{if(m.isMesh)m.geometry.dispose();});}CEG=new THREE.Group();CEG.name='GK|ceil';for(const r of S.rooms){const g=new THREE.Group();g.userData.h=(r.ft||r.h);try{ceilAdd(g,r,false);}catch(e){}CEG.add(g);}sc.add(CEG);CEK=k;}
+ if(sc.children.some(c=>c.name==='GK|extra')){CEG.visible=false;return;}CEG.visible=true;for(const g of CEG.children)g.visible=p.y<g.userData.h-.02;}
 /* Techo del render: plano liso o falso techo con foseado perimetral y tira LED oculta */
 function fosRise(r){if(!r.ft||!r.fos)return 0;const k=Math.min(.15,r.h-r.ft-.01);return k>=.08&&r.w>.9&&r.l>.9?k:0;}
 function ceilAdd(extra,r,raster){const y=(r.ft||r.h),cm_=()=>mat('#f4f1ec',{roughness:.95}),k=fosRise(r);
@@ -2260,7 +2265,7 @@ function panoWalls(){R3.walls.forEach(w=>{w.full.visible=true;w.low.visible=fals
 async function cloudExport(opt){if(!THREE.GLTFExporter)await loadScript(EXJ+'exporters/GLTFExporter.js');const{sc,ctl}=R3,W=opt.w,H=Math.round(opt.w/opt.ar),rc=renderCam(opt,W,H);
  const prevAmb=S.amb;if(opt.amb&&opt.amb!==S.amb){S.amb=opt.amb;applyAmb();}
  const inside=S.rooms.find(r=>{const b=rb(r);return rc.position.x>b.x0&&rc.position.x<b.x1&&rc.position.z>b.z0&&rc.position.z<b.z1&&rc.position.y<(r.ft||r.h);});
- const extra=new THREE.Group();sc.add(extra);if(inside)for(const r of S.rooms)ceilAdd(extra,r,false);
+ const extra=new THREE.Group();extra.name='GK|extra';sc.add(extra);if(CEG)CEG.visible=false;for(const r of S.rooms)if(rc.position.y<(r.ft||r.h)-.02)ceilAdd(extra,r,false);
  wallVis(rc.position,inside?new THREE.Vector3(rc.position.x,0,rc.position.z).add(new THREE.Vector3(0,0,-1).applyQuaternion(rc.quaternion)):ctl.target);R3.box.visible=false;if(opt.pano)panoWalls();
  let gg=null;const GKG=()=>gg||(gg=Object.assign(new THREE.MeshStandardMaterial({color:0xd9cbb2,roughness:1}),{name:'GK|ground'})),hex=c=>'#'+c.clone().convertLinearToSRGB().getHexString(),MC=new Map(),ex=new THREE.Scene(),lights=[],vis=o=>{for(let p=o;p;p=p.parent)if(p.visible===false)return false;return true;};
  const xm=m=>{if(!m)return new THREE.MeshStandardMaterial();if(MC.has(m))return MC.get(m);let n;const r=(m.roughness??.6).toFixed(3),mt=(m.metalness??0).toFixed(3);
@@ -2354,7 +2359,7 @@ function vidMime(){const L=['video/mp4;codecs=avc1.42E01E','video/mp4','video/we
 async function doVideo(opt,onStep){if(!R3)throw new Error('3D no disponible');if(!window.MediaRecorder||!R3.re.domElement.captureStream)throw new Error('este navegador no puede grabar vídeo');if(view!=='3d')setView('3d');
  const{re,cam,ctl,sc}=R3,mime=vidMime(),W=opt.vw||1920,H=Math.round(W*9/16),secs=+opt.secs||16,prev={p:cam.position.clone(),t:ctl.target.clone(),fov:cam.fov,asp:cam.aspect,wm:S.wallMode,damp:ctl.enableDamping,amb:S.amb};
  if(opt.amb&&opt.amb!==S.amb){S.amb=opt.amb;applyAmb();}
- const extra=new THREE.Group();sc.add(extra);let mode=opt.vmode==='orbita'?'orbita':'giro';
+ const extra=new THREE.Group();extra.name='GK|extra';sc.add(extra);if(CEG)CEG.visible=false;let mode=opt.vmode==='orbita'?'orbita':'giro';
  const V={mode,t0:0,ms:secs*1000,onStep:t=>onStep('Grabando: '+Math.round(t*100)+' %')};
  if(mode==='giro'){const r=CUR()||S.rooms[0];V.c=new THREE.Vector3(r.x,Math.min(1.55,(r.ft||r.h)-.4),r.z);const d=new THREE.Vector3();cam.getWorldDirection(d);V.a0=Math.atan2(d.x,-d.z);S.wallMode='full';for(const q of S.rooms)ceilAdd(extra,q,true);cam.fov=62;}
  else{const B=bbox();V.c=new THREE.Vector3((B.X0+B.X1)/2,0,(B.Z0+B.Z1)/2);const D=Math.max(B.X1-B.X0,B.Z1-B.Z0);V.R=D*.95+2;V.h=D*.85+2;V.a0=Math.atan2(cam.position.x-V.c.x,cam.position.z-V.c.z);S.wallMode='auto';cam.fov=45;}
@@ -2693,7 +2698,7 @@ function init3D(){
  const rg=new THREE.Group(),og=new THREE.Group();sc.add(rg,og);
  const box=new THREE.BoxHelper(undefined,0xA07C4A);box.visible=false;sc.add(box);
  R3={re,sc,cam,ctl,sun,rg,og,box,hemi,amb,walls:[],map:{}};bind3D();
- const loop=()=>{requestAnimationFrame(loop);if(view!=='3d'||!S)return;navTick();if(VID)vidTick();ctl.update();if(sel)quickPos();const p=cam.position,t=ctl.target;
+ const loop=()=>{requestAnimationFrame(loop);if(view!=='3d'||!S)return;navTick();if(VID)vidTick();ctl.update();if(sel)quickPos();const p=cam.position,t=ctl.target;ceilLive(sc,p);
   for(const w of R3.walls){let hide=false;const W=w.w;if(S.wallMode==='low')hide=true;else if(S.wallMode==='auto'){const cp=W.ax==='x'?p.z:p.x,ca=W.ax==='x'?p.x:p.z,tp=W.ax==='x'?t.z:t.x,ta=W.ax==='x'?t.x:t.z;
     if(!W.int)hide=(cp-W.c)*W.dir>0;else if((cp-W.c)*(tp-W.c)<0){const k=(W.c-cp)/(tp-cp),al=ca+k*(ta-ca);hide=al>W.a-.3&&al<W.b+.3;}}
    w.full.visible=!hide;w.low.visible=hide;}
