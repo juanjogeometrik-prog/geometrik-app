@@ -2068,7 +2068,7 @@ let delArm=null;
 function renderProjects(){if(!S)return;$('#pName').value=S.name||'';const list=PROJ.filter(p=>!p.del).sort((a,b)=>(b.upd||0)-(a.upd||0));
  $('#pList').innerHTML=list.map(p=>`<div class="prow${p.id===S.pid?' cur':''}"><div><b>${esc(p.name||'Proyecto')}</b><small>${p.upd?new Date(p.upd).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''} · ${p.rooms||0} estancia${p.rooms===1?'':'s'}${CL.docs['p_'+p.id]?' · en la nube':''}</small></div>${p.id===S.pid?'<span class="note">Abierto</span>':`<button class="btn" data-po="${esc(p.id)}">Abrir</button>`}<button class="btn" data-pd="${esc(p.id)}">Duplicar</button><button class="btn warn" data-px="${esc(p.id)}">${delArm===p.id?'¿Seguro?':'Borrar'}</button></div>`).join('')||'<p class="note">Sin proyectos guardados.</p>';syncUI();}
 function readProject(id){if(id===S.pid)return JSON.parse(JSON.stringify(S));let j=null;try{j=localStorage.getItem(PKEY(id));}catch(e){}if(!j&&CL.docs['p_'+id])j=CL.docs['p_'+id].json;return j?migrate(JSON.parse(j)):null;}
-function openProject(id){const n=readProject(id);if(!n)return toast('No se encuentra ese proyecto');S=n;S.pid=id;hist=[];hi=-1;sel=null;roomSel=false;PH='ref';inval();UD=null;loadUD();afterLoad();pushHist();setCam('persp');Z.k=1;Z.px=Z.py=0;lset(KEY,JSON.stringify(S));renderProjects();$('#menu').classList.remove('on');toast('Abierto: '+S.name);}
+function openProject(id){const n=readProject(id);if(!n)return toast('No se encuentra ese proyecto');S=n;S.pid=id;hist=[];hi=-1;sel=null;roomSel=false;PH='ref';inval();UD=null;loadUD();afterLoad();pushHist();setCam('persp');Z.k=1;Z.px=Z.py=0;lset(KEY,JSON.stringify(S));renderProjects();$('#menu').classList.remove('on');if(view!=='2d')setView('2d');toast('Abierto: '+S.name);}
 function pushHist(){hist=[JSON.stringify(Object.assign({},S,{upd:0}))];hi=0;updUndo();renderBudget();}
 $('#menu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.po){openProject(b.dataset.po);return;}
@@ -4165,7 +4165,7 @@ $('#home').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(d.h==='all'){HOMEALL=!HOMEALL;renderHome();return;}
  if(d.h==='tpl'){closeHome();$('#menuBtn').click();setTimeout(()=>{const t=$('#tpls');if(t)t.scrollIntoView({block:'center'});},120);return;}
  if(d.h==='close'){closeHome();return;}
- if(d.ho){if(d.ho!==S.pid)openProject(d.ho);closeHome();return;}
+ if(d.ho){if(d.ho!==S.pid)openProject(d.ho);closeHome();if(view!=='2d')setView('2d');return;}
  if(d.hg){openGal(d.hg);return;}
  if(d.hm!==undefined){HOMEMORE=d.hm||null;HMOVE=null;delArm=null;renderHome();return;}
  if(d.hmov){HMOVE=d.hmov;renderHome();return;}
