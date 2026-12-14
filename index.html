@@ -160,6 +160,7 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
     <label id="qAs" title="Altura desde el suelo hasta la parte de abajo de la ventana"><span>Altura suelo</span><span><input type="number" inputmode="numeric" step="1"> cm</span></label>
     <button data-q="rot"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Girar</button>
     <button data-q="dup"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>Duplicar</button>
+    <button data-q="open" id="qOpen" style="display:none"><svg viewBox="0 0 24 24"><path d="M4 3h9v18H4z"/><path d="M13 5l7-2v18l-7-2"/></svg><span>Abrir</span></button>
     <button data-q="edit"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Editar</button>
     <button data-q="del" class="del"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>Borrar</button>
   </div>
@@ -1654,19 +1655,25 @@ function wFront(G,ci,c,zi,z){const n=G.C.length,last=ci===n-1,zl=c.zones.length,
 const PLC={dark:['Grafito','#2b2c2e'],front:['Igual que las puertas',null],white:['Blanco','#f2f1ed'],alu:['Aluminio','#b9bcc0'],black:['Negro','#151516']};
 function plcCol(o){const k=o.mod.plc||'dark';return k==='front'?o.c:(PLC[k]||PLC.dark)[1];}
 function plcMat(o){const k=o.mod.plc||'dark';return k==='front'?frontMat(o):mat(plcCol(o),{roughness:k==='alu'?.35:.6,metalness:k==='alu'?.6:0});}
+/* Abrir puertas y cajones del armario en el 3D */
+function wDrawerBox(g,cx,y0,w,h,zf,d,m){const bw=w-.04,bh=Math.max(.06,h*.55),bd=Math.min(.5,d*.8),zc=zf-bd/2-.01;bx(g,bw,.012,bd,m,cx,y0+.02,zc);for(const s of[-1,1])bx(g,.012,bh,bd,m,cx+s*(bw/2-.006),y0+.02+bh/2,zc);bx(g,bw,bh,.012,m,cx,y0+.02+bh/2,zc-bd/2);}
+function wDoorOpen(G0,g,o,dd,DD,z){if(!o.dOpen){G0.add(g);return;}
+ if(dd.hinge){const hx=dd.hinge==='L'?dd.x:dd.x+dd.w,pv=new THREE.Group();pv.position.set(hx,0,z+.01);pv.rotation.y=(dd.hinge==='L'?-1:1)*1.75;g.position.set(-hx,0,-z-.01);pv.add(g);G0.add(pv);return;}
+ if(dd.slide&&!dd.back){const bk=DD.filter(q=>q.slide&&q.back);if(bk.length){const c0=dd.x+dd.w/2,nb=bk.reduce((a,q)=>Math.abs(q.x+q.w/2-c0)<Math.abs(a.x+a.w/2-c0)?q:a);g.position.x=(nb.x+nb.w/2-c0)*.96;}}
+ G0.add(g);}
 function buildWard3D(g,o){BCTX=o;delete o._uy;legs3D(g,o);if(o.mod.solid){bx(g,o.w,o.h,o.d,frontMat(o),0,o.h/2,0);return;}const M=o.mod,G=wardGeo(o),f=frontMat(o),inn=M.doors==='none'?f:mat(INC,{roughness:.6}),d=o.d,showInt=o.showInt||M.doors==='none';
  if(G.pl>.005)bx(g,o.w,G.pl,d-.06,plcMat(o),0,G.pl/2,-.03);for(const s of[-1,1])bx(g,TB,o.h-G.pl,d,f,s*(o.w/2-TB/2),G.pl+(o.h-G.pl)/2,0);
  bx(g,o.w,TB,d,f,0,o.h-TB/2,0);bx(g,o.w-2*TB,TB,d,f,0,G.pl+TB/2,0);bx(g,o.w-2*TB,G.ih,.008,inn,0,G.y0+G.ih/2,-d/2+.004);
  const R=rnd(o.id*7+3),cloth=['#5b6b7a','#b5523b','#e6dccb','#2f3a46','#8c9aa3','#c9a27a','#3d4f43'];
  G.C.forEach((c,ci)=>{const cx=c.x0+c.w/2;if(ci<G.C.length-1)bx(g,TB,G.ih,d-.01,f,c.x0+c.w+TB/2,G.y0+G.ih/2,-.005);
   c.zones.forEach((z,zi)=>{const top=z.y+z.h;if(zi<c.zones.length-1)bx(g,c.w,TB,d-.03,inn,cx,top,-.01);
-   switch(z.k){case'hang':case'hangL':{const ry=top-.06,rail=cy(g,.012,.012,c.w-.01,STEEL,cx,ry,0,10);rail.rotation.z=Math.PI/2;if(showInt){const nn=Math.max(2,Math.floor(c.w/.07));for(let i=0;i<nn;i++){const hl=Math.min(z.h-.12,(z.k==='hangL'?1.25:.85)*(0.8+R()*.25));if(hl>.1)bx(g,.018,hl,d*.72,mat(cloth[(R()*cloth.length)|0],{roughness:1}),c.x0+c.w*(i+.5)/nn,ry-.05-hl/2,0);}}break;}
+   switch(z.k){case'hang':case'hangL':{const ry=top-.06,rail=cy(g,.012,.012,c.w-.01,STEEL,cx,ry,0,10);rail.rotation.z=Math.PI/2;if(showInt||o.dOpen){const nn=Math.max(2,Math.floor(c.w/.07));for(let i=0;i<nn;i++){const hl=Math.min(z.h-.12,(z.k==='hangL'?1.25:.85)*(0.8+R()*.25));if(hl>.1)bx(g,.018,hl,d*.72,mat(cloth[(R()*cloth.length)|0],{roughness:1}),c.x0+c.w*(i+.5)/nn,ry-.05-hl/2,0);}}break;}
     case'shelves':for(let i=1;i<=z.n;i++)bx(g,c.w,TB,d-.05,inn,cx,z.y+z.h*i/(z.n+1),-.02);break;
-    case'drawer':if(M.doors==='none'){const fr=wFront(G,ci,c,zi,z);bx(g,fr.w,fr.h,.018,f,fr.x,fr.y,d/2+.009);if(isUn(o.hdl)){const tp=unTop(o,fr.y-fr.h/2,fr.y+fr.h/2);unero(g,fr.x-fr.w/2,fr.x+fr.w/2,tp?fr.y+fr.h/2:fr.y-fr.h/2,tp,d/2+.018);}else hnd(g,Math.min(.3,fr.w*.4),fr.x,fr.y+fr.h/2-.035,d/2+.03);}else{bx(g,c.w-.01,z.h-.012,.018,f,cx,z.y+z.h/2,d/2-.07);hnd(g,c.w*.3,cx,z.y+z.h-.04,d/2-.05);}break;
+    case'drawer':{const po=o.dOpen?Math.min(.35,d*.6):0,dg=new THREE.Group();dg.position.z=po;g.add(dg);if(M.doors==='none'){const fr=wFront(G,ci,c,zi,z);bx(dg,fr.w,fr.h,.018,f,fr.x,fr.y,d/2+.009);if(isUn(o.hdl)){const tp=unTop(o,fr.y-fr.h/2,fr.y+fr.h/2);unero(dg,fr.x-fr.w/2,fr.x+fr.w/2,tp?fr.y+fr.h/2:fr.y-fr.h/2,tp,d/2+.018);}else hnd(dg,Math.min(.3,fr.w*.4),fr.x,fr.y+fr.h/2-.035,d/2+.03);if(po)wDrawerBox(dg,cx,z.y,c.w,z.h,d/2,d,inn);}else{bx(dg,c.w-.01,z.h-.012,.018,f,cx,z.y+z.h/2,d/2-.07);hnd(dg,c.w*.3,cx,z.y+z.h-.04,d/2-.05);if(po)wDrawerBox(dg,cx,z.y,c.w,z.h,d/2-.08,d,inn);}break;}
     case'fixed':{const fr=wFront(G,ci,c,zi,z);bx(g,fr.w,fr.h,.018,f,fr.x,fr.y,d/2+.009);break;}
     case'shoes':for(let i=1;i<=2;i++){const b=bx(g,c.w,.012,d*.7,inn,cx,z.y+z.h*i/3,0);b.rotation.x=-.3;}break;
     case'trouser':for(let i=0;i<6;i++){const r=cy(g,.006,.006,d*.75,STEEL,cx,top-.05-i*.035,0,6);r.rotation.x=Math.PI/2;}break;}});});
- if(!showInt){const DD=doorsOf(o);if(DD.some(q=>q.slide)){const y0=Math.min(...DD.map(q=>q.y)),y1=Math.max(...DD.map(q=>q.y+q.h)),al=mat('#b9bcc0',{metalness:.6,roughness:.35});bx(g,o.w,.022,.05,al,0,y1+.011,d/2+.025);bx(g,o.w,.012,.05,al,0,y0-.006,d/2+.025);}for(const dd of DD){const z=dd.slide?(dd.back?d/2+.011:d/2+.032):d/2+.0105;bx(g,dd.w-.004,dd.h-.004,.019,f,dd.x+dd.w/2,dd.y+dd.h/2,z);
+ if(!showInt){const DD=doorsOf(o);if(DD.some(q=>q.slide)){const y0=Math.min(...DD.map(q=>q.y)),y1=Math.max(...DD.map(q=>q.y+q.h)),al=mat('#b9bcc0',{metalness:.6,roughness:.35});bx(g,o.w,.022,.05,al,0,y1+.011,d/2+.025);bx(g,o.w,.012,.05,al,0,y0-.006,d/2+.025);}const G0=g;for(const dd of DD){const z=dd.slide?(dd.back?d/2+.011:d/2+.032):d/2+.0105;const g=new THREE.Group();wDoorOpen(G0,g,o,dd,DD,z);bx(g,dd.w-.004,dd.h-.004,.019,f,dd.x+dd.w/2,dd.y+dd.h/2,z);
    if(isUn(o.hdl)){if(o.hdl==='uneroV'){const rt=dd.hinge?dd.hinge==='L':!!dd.back;uneroV(g,rt?dd.x+dd.w:dd.x,rt?1:-1,dd.y,dd.y+dd.h,z+.0095);}else{const tp=unTop(o,dd.y,dd.y+dd.h);unero(g,dd.x,dd.x+dd.w,tp?dd.y+dd.h:dd.y,tp,z+.0095);}}else if(o.hdl==='none'||o.hdl==='gola'){}else if(dd.hinge)bx(g,.022,.3,.025,STEEL,dd.hinge==='L'?dd.x+dd.w-.05:dd.x+.05,hdlY(o,dd,1.15),z+.022);else bx(g,.02,.4,.008,DARK,dd.back?dd.x+dd.w-.05:dd.x+.05,hdlY(o,dd,1.2),z+.011);}}}
 function wardText(o){const M=o.mod,G=wardGeo(o),D=doorsOf(o);let drw=0;G.C.forEach(c=>c.zones.forEach(z=>{if(z.k==='drawer')drw++;}));
  const head=M.doors==='none'?'Sin puertas':M.doors==='sliding'?(M.sl||2)+' puertas correderas':D.length+(D.length===1?' puerta batiente':' puertas batientes');
@@ -2891,6 +2898,7 @@ function act(a){const o=SO();if(!o)return;
  if(a==='rot'){if(OPEN(o.t)){o.r=(o.r+180)%360;rebuildAll();}else if(o.m){toast('Los elementos de pared siguen a la pared');return;}else{o.r=(o.r+90)%360;place(o,o.x,o.z);}}
  else if(a==='dup'){const n=dupNext(o);if(!n)return;sel=n.id;build3DObj(n);if(OPEN(n.t))rebuildAll();}
  else if(a==='del'){S.objs=S.objs.filter(p=>p.id!==o.id);if(R3&&R3.map[o.id]){R3.og.remove(R3.map[o.id]);delete R3.map[o.id];}sel=null;$('#quick').style.display='none';if(OPEN(o.t))rebuildAll();}
+ else if(a==='open'){o.dOpen=!o.dOpen;if(!o.dOpen)delete o.dOpen;build3DObj(o);qAsSync();if(view!=='3d'&&has3)toast('Mira el 3D para ver el armario '+(o.dOpen?'abierto':'cerrado'));return;}
  else if(a==='edit'){setTab('obj');return;}
  if(a!=='del')build3DObj(SO());hilite();redraw();renderProps();commit();}
 $('#quick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)act(b.dataset.q);});
@@ -4056,7 +4064,7 @@ pc.addEventListener('pointermove',e=>{if(view!=='2d'||e.buttons)return;const on=
 /* ---------- Barra rápida junto al objeto seleccionado ---------- */
 $('#qAs input').addEventListener('change',e=>{const o=SO();if(!o||o.t!=='window')return;const v=parseFloat(e.target.value);if(!(v>=0&&v<=300))return toast('Escribe una altura entre 0 y 300 cm');o.e=v/100;place(o,o.x,o.z);build3DObj(o);rebuildAll();hilite();redraw();renderProps();commit();toast('Ventana a '+Math.round(v)+' cm del suelo');});
 $('#qAs input').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur();e.stopPropagation();});
-function qAsSync(){const a=$('#qAs');if(!a)return;const o=sel?SO():null,win=!!o&&o.t==='window';a.style.display=win?'flex':'none';const i=a.querySelector('input');if(win&&document.activeElement!==i)i.value=cm(o.e||0);}
+function qAsSync(){const qo=$('#qOpen');if(qo){const o2=sel?SO():null,ok=!!o2&&o2.t==='mod'&&o2.mod&&o2.mod.body==='wardrobe'&&!o2.mod.solid;qo.style.display=ok?'':'none';if(ok)qo.querySelector('span').textContent=o2.dOpen?'Cerrar':'Abrir';}const a=$('#qAs');if(!a)return;const o=sel?SO():null,win=!!o&&o.t==='window';a.style.display=win?'flex':'none';const i=a.querySelector('input');if(win&&document.activeElement!==i)i.value=cm(o.e||0);}
 function quickPos(){const q=$('#quick');if(!sel||q.style.display==='none')return;const o=SO();if(!o)return;qAsSync();const st=$('#stage').getBoundingClientRect();let X,Y;
  if(view==='2d'){const cr=pc.getBoundingClientRect(),[ex,ez]=ext(o);X=cr.left-st.left+SX(o.x);let top=SY(o.z-ez);for(const L of DISTL)if(L.o===o.id&&L.x<SX(o.x)+40&&L.x+L.w>SX(o.x)-40)top=Math.min(top,L.y);Y=cr.top-st.top+top-10;}
  else if(view==='3d'&&R3){const v=new THREE.Vector3(o.x,(o.e||0)+(o.h||.8),o.z).project(R3.cam);if(v.z>1){q.classList.remove('near');q.style.top='';q.style.left='';return;}const cr=R3.re.domElement.getBoundingClientRect();X=cr.left-st.left+(v.x+1)/2*cr.width;Y=cr.top-st.top+(1-v.y)/2*cr.height-14;}
