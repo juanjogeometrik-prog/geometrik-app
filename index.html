@@ -2630,6 +2630,25 @@ const B={
   else{const x0=o.w/2-Math.min(.32,o.w*.17);for(const s of[-1,1]){bx(g,.035,H-th-.04,o.d*.6,lm,s*x0,(H-th-.04)/2+.02,0);bx(g,.08,.02,o.d*.7,lm,s*x0,.01,0);}}},
  dzc(g,o){const U=mat(o.c,{roughness:.95}),L=lacMat(o.lc),sh=.47;bx(g,o.w,.08,o.d*.82,U,0,sh-.04,.03);const bh=o.h-sh+.02;bx(g,o.w*.94,bh,.07,U,0,sh-.02+bh/2,-o.d/2+.06);
   if(o.base==='ped'){cy(g,.025,.025,sh-.12,L,0,(sh-.12)/2+.03,0,14);cy(g,.22,.24,.025,L,0,.0125,0,32);}else for(const a of[-1,1])for(const c of[-1,1])cy(g,.018,.012,sh-.08,L,a*(o.w/2-.05),(sh-.08)/2,c*(o.d/2-.08),10);},
+ ochair(g,o){const U=mat(o.c,{roughness:.9}),K=mat(o.lc||'#1e1e1f',{roughness:.45,metalness:.35}),sh=.48,R=Math.min(o.w,o.d)*.46;
+  for(let i=0;i<5;i++){const a=i*Math.PI*2/5,lg=bx(g,R,.03,.045,K,Math.cos(a)*R/2,.07,Math.sin(a)*R/2);lg.rotation.y=-a;const cw=cy(g,.028,.028,.03,K,Math.cos(a)*R*.95,.028,Math.sin(a)*R*.95,12);cw.rotation.x=Math.PI/2;cw.rotation.z=a;}
+  cy(g,.045,.045,.05,K,0,.07,0,16);cy(g,.022,.022,sh-.16,mat('#9a9ea3',{metalness:.9,roughness:.25}),0,.09+(sh-.16)/2,0,14);bx(g,o.w*.5,.03,o.d*.45,K,0,sh-.07,0);
+  bx(g,o.w*.8,.075,o.d*.72,U,0,sh-.02,.03);
+  const bh=Math.max(.35,o.h-sh-.06),by=sh+.05+bh/2,bz=-o.d/2+.09;bx(g,.05,.16,.035,K,0,sh+.01,bz+.02);const bk=bx(g,o.w*.74,bh,.05,U,0,by,bz);bk.rotation.x=-.1;const bf=bx(g,o.w*.78,bh+.02,.018,K,0,by,bz-.03);bf.rotation.x=-.1;
+  if(o.arms!==0)for(const s of[-1,1]){const x=s*o.w*.41;bx(g,.025,.2,.03,K,x,sh+.08,0);bx(g,.07,.025,o.d*.38,K,x,sh+.19,.02);}},
+ pcset(g,o){const D=mat('#1c1d1f',{roughness:.35,metalness:.4}),SC=mat('#0d0e10',{roughness:.12,metalness:.2}),mw=Math.min(o.w*.95,.62),mh=mw*.58,zz=-o.d/2+.07;
+  bx(g,.2,.012,.16,D,0,.006,zz);bx(g,.04,.2,.03,D,0,.11,zz-.02);bx(g,mw,mh,.022,D,0,.2+mh/2,zz+.01);bx(g,mw-.016,mh-.016,.003,SC,0,.2+mh/2,zz+.0225,false);
+  if(o.d>.2){bx(g,Math.min(.44,o.w*.7),.018,.13,mat('#2a2b2e',{roughness:.6}),-.04,.009,o.d/2-.09);bx(g,.06,.022,.1,mat('#2a2b2e',{roughness:.5}),Math.min(.44,o.w*.7)/2+.04,.011,o.d/2-.09);}},
+ laptop(g,o){const A=mat(o.c||'#b9bcc0',{metalness:.85,roughness:.3}),SC=mat('#0d0e10',{roughness:.12}),th=.012;bx(g,o.w,th,o.d,A,0,th/2,0);bx(g,o.w*.86,.002,o.d*.42,mat('#2a2b2e',{roughness:.6}),0,th+.001,-o.d*.08,false);
+  const sg=new THREE.Group();sg.position.set(0,th,-o.d/2);sg.rotation.x=-.28;g.add(sg);bx(sg,o.w,o.d,.008,A,0,o.d/2,-.004);bx(sg,o.w*.92,o.d*.86,.002,SC,0,o.d/2+.008,.001,false);},
+ dlamp(g,o){const K=mat(o.c||'#1e1e1f',{roughness:.4,metalness:.4}),H=o.h;cy(g,.075,.08,.02,K,0,.01,0,28);
+  const a1=cy(g,.009,.009,H*.62,K,0,.02+H*.29,0,10);a1.rotation.z=-.25;const ex=Math.sin(.25)*H*.31,ey=.02+H*.58;
+  const a2=cy(g,.008,.008,o.w*.75,K,ex+o.w*.32,ey+.02,0,10);a2.rotation.z=-Math.PI/2+.25;const hx=ex+o.w*.68,hy=ey-.02;
+  const sh=new THREE.Mesh(new THREE.ConeGeometry(.07,.12,24,1,true),mat(o.c||'#1e1e1f',{side:THREE.DoubleSide,roughness:.5,metalness:.3}));sh.position.set(hx,hy-.04,0);sh.rotation.z=.35;sh.castShadow=true;g.add(sh);
+  if(ltOn(o)){const col=LTC[o.lt.k||'warm'][1];const bu=new THREE.Mesh(new THREE.SphereGeometry(.022,12,8),mat(col,{emissive:col,emissiveIntensity:2}));bu.position.set(hx+.01,hy-.08,0);g.add(bu);const L=new THREE.PointLight(new THREE.Color(col),.9*(o.lt.i??1),3,2);L.position.set(hx+.02,hy-.12,0);g.add(L);}},
+ books(g,o){const P=['#7b2d26','#2f4858','#c8a27a','#3e5641','#d9cfbf','#1e1e1f','#8f9b84','#b9483a','#e9e4dc','#5b6c8f'];let x=-o.w/2,i=(o.seed||0)*3;const lay=o.lay==='flat';
+  if(lay){let y=0;for(let k=0;k<Math.max(2,Math.round(o.h/.035));k++){const t=.025+((i*7)%3)*.008,ww=o.w*(.82+((i*5)%4)*.05),dd=o.d*(.85+((i*3)%3)*.05);bx(g,ww,t,dd,mat(P[i%P.length],{roughness:.85}),((i%3)-1)*.01,y+t/2,0);y+=t;i++;}return;}
+  while(x<o.w/2-.012){const t=.018+((i*7)%5)*.006,hh=o.h*(.78+((i*11)%5)*.055),dd=o.d*(.82+((i*13)%4)*.05);if(x+t>o.w/2)break;bx(g,t,hh,dd,mat(P[i%P.length],{roughness:.85}),x+t/2,hh/2,(o.d-dd)/2*(i%2?1:-1)*.5);x+=t+.002;i++;}},
  dzm(g,o){const r=o.w/2,f=lacMat(o.c);const a=cy(g,r,r,.018,f,0,o.h/2,-.004,64);a.rotation.x=Math.PI/2;const m=cy(g,r-.025,r-.025,.02,mat('#cfd8dc',{metalness:.95,roughness:.04}),0,o.h/2,.002,64);m.rotation.x=Math.PI/2;},
  column(g,o){const M=consRoomMat(o);if(o.sh==='round')cy(g,o.w/2,o.w/2,o.h,M,0,o.h/2,0,32);else bx(g,o.w,o.h,o.d,M,0,o.h/2,0);},
  beam(g,o){bx(g,o.w,o.h,o.d,consRoomMat(o),0,o.h/2,0);},
@@ -2874,7 +2893,7 @@ function igroups(){const has=c=>CAT[c]&&CAT[c].length,G=[
  return G.map(([g,L])=>[g,L.filter(x=>has(x[0]))]).filter(([g,L])=>L.length);}
 function renderCat(){
  const q=($('#catQ')||{}).value||'';if(q.trim()){const res=searchItems(q);$('#cats').after($('#items'));$('#items').style.display='';$('#cats').innerHTML=`<span class="note" style="margin:6px 2px">${res.length} resultado${res.length===1?'':'s'}</span>`;$('#items').innerHTML=res.length?res.map(card).join(''):'<div class="empty">Nada coincide. Créalo con «Módulo a medida».</div>';requestAnimationFrame(()=>$$('#items .item').forEach(b=>thumb(b.querySelector('canvas'),K[b.dataset.k])));return;}
- const IG=igroups();if(catSel!==CGLAST&&catSel!=='Favoritos'&&!IG.some(([g,L])=>g===CGOPEN&&L.some(x=>x[0]===catSel))){const f=IG.find(([g,L])=>L.some(x=>x[0]===catSel));CGOPEN=f?f[0]:null;}CGLAST=catSel;const cg=CGOPEN;
+ const IG=igroups();CGLAST=catSel;const cg=CGOPEN;
  const tot=L=>L.reduce((n,x)=>n+CAT[x[0]].length,0),chev='<svg viewBox="0 0 24 24" width="16" height="16"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
  let h=`<button class="cgFav${catSel==='Favoritos'?' on':''}" data-c="Favoritos">★ Favoritos <span>${(CAT.Favoritos||[]).length}</span></button>`;
  for(const[g,L]of IG){const op=cg===g;h+=`<div class="cg${op?' open':''}"><button class="cgH" data-cg="${esc(g)}"><b>${esc(g)}</b><span>${tot(L)}</span>${chev}</button>${op?`<div class="cgB">${g==='Dormitorios'?'<button class="btn" data-ward-print style="width:100%;margin-bottom:8px">🖨 Hoja de fabricación de armarios</button>':''}${L.length>1?`<div class="cgS">${L.map(([c,l])=>`<button data-c="${esc(c)}"${c===catSel?' class="on"':''}>${esc(l)}</button>`).join('')}</div>`:''}<div class="cgI"></div></div>`:''}</div>`;}
@@ -3640,8 +3659,11 @@ function instDesg(){const by={};for(const o of S.objs.filter(o=>o.t==='inst')){c
   I('sideboard','Cambiador',.9,.5,.9,WH,{a:1,dr:1}),I('pouf','Puf infantil',.4,.4,.3,'#c49a3c',{sh:'round'}),I('rug','Alfombra infantil 120×170',1.7,1.2,.01,'#c7d9c4'),I('wardrobe','Armario infantil 120',1.2,.55,2,WH,{a:1})]);
  A('Oficina',[
   I('dtable','Escritorio 120',1.2,.6,.75,WH),I('dtable','Escritorio 140',1.4,.7,.75,OAK),I('dtable','Escritorio 160',1.6,.8,.75,WAL),I('dtable','Mesa de reuniones 240',2.4,1.1,.75,OAK),
-  I('dzc','Silla de oficina',.62,.62,1.05,ANT,{lc:BLK,base:'ped',dz:1}),I('dzc','Silla confidente',.55,.55,.82,PER,{lc:BLK,dz:1}),
-  I('sideboard','Cajonera de oficina',.42,.55,.6,WH,{dr:1}),I('sideboard','Armario archivador',.8,.42,1.9,'#e9e7e2',{a:1}),I('shelf','Estantería de oficina',1,.35,2,ANT,{a:1})]);
+  I('ochair','Silla de oficina ergonómica',.64,.64,1.12,'#2a2b2e',{lc:BLK}),I('ochair','Silla de oficina blanca',.62,.62,1.05,'#e9e7e2',{lc:'#d8d8d6'}),I('ochair','Silla de oficina sin brazos',.56,.56,.95,PER,{lc:BLK,arms:0}),I('dzc','Silla confidente',.55,.55,.82,PER,{lc:BLK,dz:1}),
+  I('sideboard','Cajonera de oficina',.42,.55,.6,WH,{dr:1}),I('sideboard','Armario archivador',.8,.42,1.9,'#e9e7e2',{a:1}),I('shelf','Estantería de oficina',1,.35,2,ANT,{a:1}),
+  I('pcset','Ordenador con monitor y teclado',.6,.3,.55,BLK,{e:.75}),I('pcset','Monitor 27"',.62,.2,.58,BLK,{e:.75}),I('laptop','Portátil 14"',.33,.23,.012,'#b9bcc0',{e:.75}),I('laptop','Portátil 16" gris oscuro',.36,.25,.012,'#4a4b4f',{e:.75}),
+  I('dlamp','Flexo de escritorio',.4,.18,.45,BLK,{e:.75,lt:LT()}),I('dlamp','Flexo blanco',.4,.18,.45,WH,{e:.75,lt:LT()}),I('tlamp','Lámpara de sobremesa',.3,.3,.5,'#f3e6cf',{c2:'#c9b48e',e:.75,lt:LT()}),I('lamp','Lámpara de pie de lectura',.4,.4,1.6,'#e9e2d6',{lt:LT()}),
+  I('books','Libros en fila 40',.4,.22,.24,'#7b2d26',{e:.75}),I('books','Libros en fila 80',.8,.22,.26,'#2f4858',{e:.75,seed:2}),I('books','Pila de libros',.28,.2,.15,'#c8a27a',{e:.75,lay:'flat',seed:1})]);
  A('Exterior',[
   I('dtable','Mesa exterior 160',1.6,.9,.75,TEAK),I('dzt','Mesa exterior redonda ø90',.9,.9,.74,ANT,{dz:1,sh:'round',base:'ped',top:'Gris piedra'}),I('ctable','Mesa baja exterior',.9,.6,.35,TEAK),
   I('chair','Silla exterior',.5,.55,.8,TEAK),I('sofa','Sillón exterior',.75,.8,.75,SEL),I('sofa','Sofá exterior 3 plazas',2,.85,.72,SEL),
@@ -3726,7 +3748,7 @@ function instDesg(){const by={};for(const o of S.objs.filter(o=>o.t==='inst')){c
  const PRE={'Cocina':'COC','Electrodomésticos':'ELE','Electrodomésticos de encastre':'EEN','Encimeras y zócalos':'ENC','Cocina · Bajos':'CBA','Cocina · Altos':'CAL','Cocina · Columnas':'CCO','Cocina · Remates':'CRE','Fregaderos y grifería':'FRE','Baño · Sanitarios':'BSA','Baño · Muebles':'BMU','Baño · Grifería':'BGR','Baño · Mamparas':'BMA','Baño · Espejos':'BES','Baño · Duchas y bañeras':'BDB','Salón':'SAL','Comedor':'COM','Comedor y salón de diseño':'DIS','Dormitorio':'DOR','Infantil':'INF','Oficina':'OFI','Exterior':'EXT','Decoración':'DEC','Iluminación':'ILU','Carpintería':'CAR','Construcción':'CON','Instalaciones':'INS','Otros':'OTR'};
  for(const[c,L]of Object.entries(CAT)){if(!PRE[c])continue;L.forEach((it,i)=>{if(!it.code)it.code='GK-'+PRE[c]+'-'+String(i+1).padStart(3,'0');K[it.k]=it;});}
  BASECATS.length=0;BASECATS.push(...Object.keys(CAT).filter(c=>c!=='Favoritos'));KCAT=null;
- TYPES.push('appl','kpanel','ksink','kfau','fshelf','ctop','bspl','plinth','inst','faucet','screen2','mcab','ledmir','magmir','mlight','chaise','pouf','sideboard','washer','micro','wcs','svan','bscreen','ftub','tv','art','curtain','lounger','parasol','crib','bunk','tlamp','sconce');MT.push('fshelf','mcab','ledmir','magmir','mlight','art','curtain','tv','sconce','svan');
+ TYPES.push('appl','kpanel','ksink','kfau','fshelf','ctop','bspl','plinth','inst','faucet','screen2','mcab','ledmir','magmir','mlight','chaise','pouf','sideboard','washer','micro','wcs','svan','bscreen','ftub','tv','art','curtain','lounger','parasol','crib','bunk','tlamp','sconce','ochair','pcset','laptop','dlamp','books');MT.push('fshelf','mcab','ledmir','magmir','mlight','art','curtain','tv','sconce','svan');
  applyFav();
 })();
 function card(i){const f=isFav(i.k);return`<button class="item" data-k="${esc(i.k)}"><span class="star${f?' on':''}" data-star="${esc(i.k)}" title="${f?'Quitar de favoritos':'Añadir a favoritos'}">${f?'★':'☆'}</span><canvas></canvas><b>${esc(i.n)}</b><small>${Math.round(i.w*100)}×${Math.round(i.d*100)}×${Math.round(i.h*100)}</small>${i.code?`<i class="code">${esc(i.code)}</i>`:''}</button>`;}
