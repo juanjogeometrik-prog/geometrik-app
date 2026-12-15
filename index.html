@@ -1005,7 +1005,7 @@ function canvasPrep(){if(EXP){px=EXP.cv.getContext('2d');px.setTransform(EXP.dpr
 function computeV(cw,ch){const B=Object.assign({},bbox()),UB=EXP?null:uBox();if(UB){B.X0=Math.min(B.X0,UB.X0);B.X1=Math.max(B.X1,UB.X1);B.Z0=Math.min(B.Z0,UB.Z0);B.Z1=Math.max(B.Z1,UB.Z1);}const bw=B.X1-B.X0,bh=B.Z1-B.Z0,ml=S.cotas?84:24,mt=S.cotas?84:24,mr=S.cotas?44:24,mb=(S.cotas?44:24)+($('#calcoBar').style.display==='flex'?$('#calcoBar').offsetHeight+8:0);
  const fit=EXP?EXP.sc:Math.min((cw-ml-mr)/bw,(ch-mt-mb)/bh),sc=EXP?EXP.sc:fit*Z.k;V={sc,fit,B,ox:ml+(cw-ml-mr)/2-(B.X0+bw/2)*sc+(EXP?0:Z.px),oy:mt+(ch-mt-mb)/2-(B.Z0+bh/2)*sc+(EXP?0:Z.py),cw,ch,ml,mt,mr,mb};}
 const SX=x=>V.ox+x*V.sc,SY=z=>V.oy+z*V.sc;
-function drawPlan(){const W=S.orig?works():null;if(PH!=='ref'&&PH!=='techo'&&PH!=='inst'&&!S.orig)PH='ref';if((PH==='act'||PH==='der')&&S.orig)withState(Object.assign({wdem:[]},S.orig),()=>drawPlanCore(W));else drawPlanCore(W);try{winLabels();}catch(e){}}
+function drawPlan(){const W=S.orig?works():null;if(PH!=='ref'&&PH!=='techo'&&PH!=='inst'&&!S.orig)PH='ref';if((PH==='act'||PH==='der')&&S.orig)withState(Object.assign({wdem:[]},S.orig),()=>drawPlanCore(W));else drawPlanCore(W);try{if(!(EXP&&PRI().pcot===false))winLabels();}catch(e){}}
 /* Altura desde el suelo de cada ventana, escrita en la planta junto a la ventana */
 function winLabels(){if(EXP&&EXP.noWin)return;const g=px;g.save();g.font='600 10px Jost,system-ui';g.textAlign='center';g.textBaseline='middle';
  for(const w of walls())for(const o of openingsOn(w)){if(o.t!=='window')continue;const inw=w.int?0:-w.dir,off=(w.t/2)*V.sc+11;let x=SX(o.x),y=SY(o.z);if(w.ax==='x')y+=inw*off;else x+=inw*off;
@@ -1025,8 +1025,8 @@ function drawPlanCore(W){
  // nombres de estancias
  for(const U of units()){const r=U.L.reduce((a,q)=>q.w*q.l>a.w*a.l?q:a),b=rb(r),cx=SX(r.x),cy=SY(r.z);if(r.w*sc<40)continue;g.textAlign='center';g.font='800 12px Jost,system-ui';
   const a=U.area.toLocaleString('es-ES',{maximumFractionDigits:2})+' m²',t1=U.n;const tw=Math.max(g.measureText(t1).width,50)+10;
-  g.fillStyle='rgba(251,251,249,.82)';g.fillRect(cx-tw/2,cy-15,tw,30);g.fillStyle=INK;g.fillText(t1,cx,cy-2);g.font='600 10.5px Jost,system-ui';g.fillStyle=DIMC;g.fillText(a,cx,cy+11);if(EXP){g.font='500 9px Jost,system-ui';g.fillText('h='+dimTxt(r.ft||r.h),cx,cy+22);}}
- if(S.cotas)drawCotas(g);
+  const noA=EXP&&PRI().parea===false,noC=EXP&&PRI().pcot===false;if(noA){g.fillStyle='rgba(251,251,249,.82)';g.fillRect(cx-tw/2,cy-10,tw,18);g.fillStyle=INK;g.fillText(t1,cx,cy+3);if(EXP&&!noC){g.font='500 9px Jost,system-ui';g.fillStyle=DIMC;g.fillText('h='+dimTxt(r.ft||r.h),cx,cy+18);}}else{g.fillStyle='rgba(251,251,249,.82)';g.fillRect(cx-tw/2,cy-15,tw,30);g.fillStyle=INK;g.fillText(t1,cx,cy-2);g.font='600 10.5px Jost,system-ui';g.fillStyle=DIMC;g.fillText(a,cx,cy+11);if(EXP&&!noC){g.font='500 9px Jost,system-ui';g.fillText('h='+dimTxt(r.ft||r.h),cx,cy+22);}}}
+ if(S.cotas&&!(EXP&&PRI().pcot===false))drawCotas(g);
  // estancia seleccionada
  if(PH!=='ref'){phaseLegend(g,W);return;}
  const r=CUR();if(roomSel&&r){const b=rb(r);g.strokeStyle='#A07C4A';g.lineWidth=2;g.setLineDash([6,4]);g.strokeRect(SX(b.x0)+1,SY(b.z0)+1,r.w*sc-2,r.l*sc-2);g.setLineDash([]);
@@ -1398,10 +1398,10 @@ function ddDel(a){if(!S)return;const isMob=o=>!OPEN(o.t)&&!CONST_T.includes(o.t)
 function ddTool(a){if(view!=='2d')setView('2d');if(DR)drawEnd();
  if(a==='copy'){const o=SO();if(!o)return toast('Primero selecciona el mueble del que quieres copiar el acabado');CLIP={};for(const k of['c','cn','cw','fin','hdl','tex','c2','ct','ctk','lc'])if(o[k]!=null)CLIP[k]=JSON.parse(JSON.stringify(o[k]));setTool('paint');toast('Acabado copiado de «'+o.n+'». Toca los muebles a los que aplicarlo · Esc para terminar');return;}
  setTool(a);toast(a==='meas'?'Toca dos puntos para medir · Esc para salir':a==='dim'?'Toca el inicio y el final de la cota · Esc para salir':'Toca donde quieres la nota · Esc para salir');}
-function annDraw(g){if(view!=='2d'||!S)return;g.save();g.font='700 11px Jost,system-ui';g.textAlign='center';
+function annDraw(g){if((view!=='2d'&&!EXP)||!S)return;const NOC=EXP&&PRI().pcot===false;g.save();g.font='700 11px Jost,system-ui';g.textAlign='center';
  const seg=(a,b,col,dash)=>{g.strokeStyle=col;g.fillStyle=col;g.lineWidth=1.4;g.setLineDash(dash?[6,4]:[]);g.beginPath();g.moveTo(SX(a[0]),SY(a[1]));g.lineTo(SX(b[0]),SY(b[1]));g.stroke();g.setLineDash([]);const ang=Math.atan2(SY(b[1])-SY(a[1]),SX(b[0])-SX(a[0]));for(const p of[a,b]){g.save();g.translate(SX(p[0]),SY(p[1]));g.rotate(ang+Math.PI/4);g.beginPath();g.moveTo(-5,0);g.lineTo(5,0);g.stroke();g.restore();}
   const t=cm(Math.hypot(b[0]-a[0],b[1]-a[1]))+'',x=(SX(a[0])+SX(b[0]))/2,y=(SY(a[1])+SY(b[1]))/2,tw=g.measureText(t).width+8;g.fillStyle='#fff';g.fillRect(x-tw/2,y-8,tw,16);g.fillStyle=col;g.fillText(t,x,y+4);};
- for(const d of S.dims||[])seg(d.a,d.b,'#2a2d30');
+ if(!NOC)for(const d of S.dims||[])seg(d.a,d.b,'#2a2d30');
  for(const n of S.notes||[]){const x=SX(n.x),y=SY(n.z),tw=g.measureText(n.t).width+12;g.fillStyle='rgba(255,248,225,.95)';g.strokeStyle='#c9a85c';g.lineWidth=1;g.fillRect(x-tw/2,y-10,tw,20);g.strokeRect(x-tw/2,y-10,tw,20);g.fillStyle='#4a3a18';g.fillText(n.t,x,y+4);}
  if((tool==='meas'||tool==='dim')&&TP.length){const b=TP[1]||MHOV;if(b)seg(TP[0],b,'#a07c4a',!TP[1]);}
  g.restore();}
@@ -1993,6 +1993,7 @@ function openPrint(){const P=PRI();
 function renderPrint(){const P=PRI(),sel_=(id,opts,v)=>`<select data-pp="${id}">${opts.map(([a,b])=>`<option value="${a}"${String(v)===String(a)?' selected':''}>${b}</option>`).join('')}</select>`,inp=(id,l,v,src='pp')=>`<label class="f">${l}<input data-${src}="${id}" value="${esc(v||'')}"></label>`;
  $('#prForm').innerHTML=`<div class="row"><label class="f">Papel${sel_('fmt',[['A3','A3'],['A4','A4']],P.fmt)}</label><label class="f">Orientación${sel_('ori',[['h','Horizontal'],['v','Vertical']],P.ori)}</label><label class="f">Escala${sel_('scale',[[20,'1:20'],[50,'1:50'],[100,'1:100']],P.scale)}</label></div>
  <div class="row" style="margin-top:8px"><label class="f">Cotas en${sel_('units',[['m','metros (4.74)'],['cm','centímetros (474)']],P.units)}</label>${inp('planta','Nombre de la planta',P.planta)}</div>
+ <h4>Contenido de los planos</h4><div class="chks"><label class="tog"><input type="checkbox" data-pmarm="pcot" ${P.pcot!==false?'checked':''}> Con cotas (medidas, alturas y cotas añadidas)</label><label class="tog"><input type="checkbox" data-pmarm="parea" ${P.parea!==false?'checked':''}> Con superficies (m² de cada estancia)</label></div><p class="note">Las notas de texto salen siempre.</p>
  <h4>Plantas</h4><div class="chks">${Object.keys(PHN).map(ph=>`<label class="tog"><input type="checkbox" data-pl="${ph}" ${P.plans[ph]&&phaseAvail(ph)?'checked':''} ${phaseAvail(ph)?'':'disabled'}> ${PTITLE[ph]}${phaseAvail(ph)?'':` <small class="note">(${ph==='techo'?'sin falsos techos':'guarda antes el estado actual'})</small>`}</label>`).join('')}</div>
 ${S.levels&&S.levels.length>1?`<h4>Plantas de la vivienda</h4><div class="chks">${S.levels.map(l=>`<label class="tog"><input type="checkbox" data-plv="${l.id}" ${lvPrintList(P).includes(l.id)?'checked':''}> ${esc(l.n)}</label>`).join('')}</div><p class="note">El nombre de cada planta va en el título del plano.</p>`:''}
  ${secList().length?`<h4>Secciones</h4><div class="chks">${secList().map(s=>`<label class="tog"><input type="checkbox" data-psec="${s.id}" ${!P.secs||P.secs[s.id]!==false?'checked':''}> Sección ${s.n}-${s.n}'</label>`).join('')}</div>`:''}
