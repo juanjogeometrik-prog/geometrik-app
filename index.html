@@ -1092,7 +1092,7 @@ pc.addEventListener('pointerdown',e=>{
  if(tool){G={kind:'tool',s:[sx,sy],p0:[Z.px,Z.py],u0:S.under?[S.under.ox,S.under.oz]:null,w0:[x,z],moved:false};return;}
  if(roomSel){const h=handles(CUR()).find(([s,hx,hy])=>Math.hypot(hx-sx,hy-sy)<18);if(h){G={kind:'resize',side:h[0],r:CUR(),moved:false,w0:[x,z],s:[sx,sy]};return;}}
  const o=hit2(x,z);if(o){const was=sel,cands=hitAll(x,z);selectObj(o.id);G={kind:'obj',o,dx:o.x-x,dz:o.z-z,moved:false,cyc:was===o.id&&cands.length>1?cands:null};return;}
- if(wallAt(x,z,0)){G={kind:'pan',s:[sx,sy],p0:[Z.px,Z.py],room:null,moved:false,w0:[x,z],box:BX};return;}
+ if(wallAt(x,z,0)){if(BX||(e.pointerType!=='mouse'&&WSEL&&!SPACE)){G={kind:'wdrag',s:[sx,sy],w0:[x,z],moved:false};return;}G={kind:'pan',s:[sx,sy],p0:[Z.px,Z.py],room:null,moved:false,w0:[x,z],box:false};return;}
  const r=roomAt(x,z);
  if(r&&roomSel&&S.cur===r.id){const b=rb(r),m=Math.max(S.te,S.ti)+.03;G={kind:'room',r,sx:x,sz:z,x0:b.x0,z0:b.z0,moved:false,items:S.objs.filter(p=>OPEN(p.t)?(p.x>=b.x0-m&&p.x<=b.x1+m&&p.z>=b.z0-m&&p.z<=b.z1+m&&!roomAt(p.x,p.z,-.001)):roomAt(p.x,p.z)===r).map(p=>[p,p.x,p.z])};return;}
  G={kind:'pan',s:[sx,sy],p0:[Z.px,Z.py],room:r,moved:false,w0:[x,z],box:BX};
@@ -1104,6 +1104,7 @@ pc.addEventListener('pointermove',e=>{
  if(G.kind==='pinch'&&ptrs.size===2){const[a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];Z.px+=m[0]-G.m[0];Z.py+=m[1]-G.m[1];G.m=m;zoomAt(m[0],m[1],G.k0*d/G.d0);return;}
  const[x,z]=w2(e),[sx,sy]=sxy(e);
  if(G.kind==='tool'){if(Math.hypot(sx-G.s[0],sy-G.s[1])>5)G.moved=true;if(!G.moved)return;if(tool==='move'&&G.u0){S.under.ox=G.u0[0]+x-G.w0[0];S.under.oz=G.u0[1]+z-G.w0[1];}else{Z.px=G.p0[0]+sx-G.s[0];Z.py=G.p0[1]+sy-G.s[1];}redraw();return;}
+ if(G.kind==='wdrag'){if(!G.moved&&Math.hypot(sx-G.s[0],sy-G.s[1])<6)return;if(!G.grp){const w=wallAt(...G.w0,0);if(!w){G.kind='pan';G.p0=[Z.px,Z.py];return;}wdStart(G,w);$('#quick').style.display='none';WSEL=null;}G.moved=true;wdApply(G,G.ax==='x'?z-G.w0[1]:x-G.w0[0]);return;}
  if(G.kind==='pan'&&G.box){if(Math.hypot(sx-G.s[0],sy-G.s[1])>5)G.moved=true;if(G.moved){BOX=[G.s,[sx,sy]];G.w1=[x,z];redraw();}return;}
  if(G.kind==='pan'){if(Math.hypot(sx-G.s[0],sy-G.s[1])>5)G.moved=true;if(G.moved){Z.px=G.p0[0]+sx-G.s[0];Z.py=G.p0[1]+sy-G.s[1];redraw();}return;}
  if(G.kind==='obj'){place(G.o,x+G.dx,z+G.dz);G.moved=true;redraw();syncObj(G.o);return;}
@@ -1113,7 +1114,7 @@ pc.addEventListener('pointermove',e=>{
   else if(s==='W'){const v=Math.min(snapEdge(r,x,'x'),b.x1-1);r.w=mm(b.x1-v);r.x=mm(b.x1-r.w/2);}else{const v=Math.max(snapEdge(r,x,'x'),b.x0+1);r.w=mm(v-b.x0);r.x=mm(b.x0+r.w/2);}
   G.moved=true;inval();redraw();}
 });
-function endGesture(){if(!G)return;const g=G;G=null;if(g.kind==='resize'&&!g.moved&&g.w0){WSEL=null;if(selectWallAt(...g.w0))return;}
+function endGesture(){if(!G)return;const g=G;G=null;if(g.kind==='wdrag'){if(!g.moved){WSEL=null;if(!selectWallAt(...g.w0)){roomSel=false;select(null);}redraw();return;}reflow();rebuildAll();redraw();renderRoom();commit();const p=g.ax==='x'?[g.w0[0],g.w0[1]+g.d]:[g.w0[0]+g.d,g.w0[1]];WSEL=null;selectWallAt(...p);toast('Pared desplazada '+Math.round(Math.abs(g.d)*100)+' cm');return;}if(g.kind==='resize'&&!g.moved&&g.w0){WSEL=null;if(selectWallAt(...g.w0))return;}
  if(g.kind==='tool'){if(!g.moved)toolTap(...g.w0);else if(tool==='move')commit();return;}
  if(g.kind==='pan'&&g.box&&g.moved){const end=BOX?BOX[1]:null;BOX=null;boxSelect(g.w0,g.w1||g.w0,end);return;}
  if(g.kind==='pan'&&!g.moved&&PH!=='ref')return;
@@ -4161,6 +4162,18 @@ function drawWallsK(g,sc){for(const w of walls()){const[x,z,ww,hh]=wRect(w),X=SX
   else{g.fillStyle=wpat(g,w.k);g.fillRect(X,Y,Wd,Hd);g.strokeStyle=EXP?'#555':INK;g.lineWidth=1;g.strokeRect(X+.5,Y+.5,Wd-1,Hd-1);}}}
 /* ---------- Selección de paredes ---------- */
 let WSEL=null;
+// Arrastrar una pared: mueve la pared y redimensiona las estancias que la comparten (a ambos lados, en toda su línea)
+function wallGroup(w){const E=[];S.rooms.forEach(r=>edges(r).forEach(e=>{if(e.ax===w.ax)E.push(Object.assign(e,{r}));}));const opp={N:'S',S:'N',E:'W',W:'E'};
+ const set=E.filter(e=>(e.r.id===w.rooms[0]&&e.s===w.s)||(w.int&&e.r.id===w.rooms[1]&&e.s===opp[w.s]));const gm=Math.max(S.ti,S.te)+.06;
+ for(let k=0;k<set.length;k++){const e=set[k];for(const f of E){if(set.includes(f))continue;const ov=Math.min(e.b,f.b)-Math.max(e.a,f.a);if(ov<=.01)continue;if(f.dir===-e.dir){const g=(f.c-e.c)*e.dir;if(g>=-.001&&g<=gm)set.push(f);}}}
+ return set;}
+function wdStart(G,w){G.ax=w.ax;G.grp=wallGroup(w).map(e=>({r:e.r,s:e.s,c0:e.c,b:rb(e.r)}));G.d=0;
+ let lo=-1e9,hi=1e9;G.grp.forEach(g=>{const b=g.b;if(g.s==='N')hi=Math.min(hi,b.z1-.5-g.c0);else if(g.s==='S')lo=Math.max(lo,b.z0+.5-g.c0);else if(g.s==='W')hi=Math.min(hi,b.x1-.5-g.c0);else lo=Math.max(lo,b.x0+.5-g.c0);});G.lo=lo;G.hi=hi;
+ const cs=G.grp.map(g=>g.c0),c0=Math.min(...cs)-.05,c1=Math.max(...cs)+.05,sp=G.grp.map(g=>G.ax==='x'?[g.b.x0,g.b.x1]:[g.b.z0,g.b.z1]);
+ G.ops=S.objs.filter(o=>{if(!OPEN(o.t))return false;const c=G.ax==='x'?o.z:o.x,a=G.ax==='x'?o.x:o.z;return c>=c0-Math.max(S.te,S.ti)&&c<=c1+Math.max(S.te,S.ti)&&sp.some(([u,v])=>a>u-.05&&a<v+.05);}).map(o=>[o,o.x,o.z]);}
+function wdApply(G,d){const st=S.grid?.05:.01;d=Math.round(d/st)*st;d=Math.max(G.lo,Math.min(G.hi,d));G.d=d;
+ G.grp.forEach(g=>{const r=g.r,b=g.b,v=g.c0+d;if(g.s==='N'){r.l=mm(b.z1-v);r.z=mm(b.z1-r.l/2);}else if(g.s==='S'){r.l=mm(v-b.z0);r.z=mm(b.z0+r.l/2);}else if(g.s==='W'){r.w=mm(b.x1-v);r.x=mm(b.x1-r.w/2);}else{r.w=mm(v-b.x0);r.x=mm(b.x0+r.w/2);}});
+ G.ops.forEach(([o,ox,oz])=>{if(G.ax==='x')o.z=mm(oz+d);else o.x=mm(ox+d);});inval();redraw();}
 function wallsOfSel(){if(!WSEL||WSEL.dem!=null)return[];return walls().filter(w=>w.int?(w.rooms[0]===WSEL.rid&&w.rooms[1]===WSEL.q&&w.s===WSEL.side):(w.rooms[0]===WSEL.rid&&w.s===WSEL.side));}
 function wallAt(x,z,px){const tol=(px==null?4:px)/V.sc;for(const w of walls()){const[a,c]=w.ax==='x'?[x,z]:[z,x];if(a>=w.a-tol&&a<=w.b+tol&&Math.abs(c-w.c)<=w.t/2+tol)return w;}return null;}
 function demAt(x,z){const tol=5/V.sc,D=S.wdem||[];for(let i=0;i<D.length;i++){const d=D[i],[a,c]=d.ax==='x'?[x,z]:[z,x];if(a>=d.a-tol&&a<=d.b+tol&&Math.abs(c-d.c)<=(d.t||.2)/2+tol)return i;}return null;}
