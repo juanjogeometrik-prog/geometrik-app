@@ -401,7 +401,7 @@ tr.tot td{font-weight:800;font-size:15px;border-bottom:0}
  <h4>Copia de seguridad</h4>
   <p class="note" style="margin:0 0 6px">Guarda en un archivo todos tus clientes, proyectos e imágenes de este navegador, o recupéralos en otro ordenador o en otra dirección de la app.</p>
   <div class="btns"><button class="btn pri" data-m="bk">Descargar copia</button><label class="btn">Restaurar copia<input type="file" id="bkIn" accept=".json,application/json" hidden></label></div>
-  <h4>Cuenta de render en la nube</h4><div id="accSet" class="note"></div></div>
+  <h4>Tu cuenta y guardado en la nube</h4><div id="accSet" class="note"></div></div>
  <div class="gproj"><h4>Importar plano</h4>
   <div class="btns"><label class="btn pri">DWG, DXF, PDF o imagen<input type="file" id="planIn" accept=".pdf,.dxf,.dwg,.png,.jpg,.jpeg,.webp,application/pdf,image/*" hidden></label></div>
   <div id="impOpts" style="display:none;margin-top:10px"></div>
@@ -1316,7 +1316,7 @@ document.addEventListener('change',e=>{if(e.target.id==='bkIn'&&e.target.files[0
 function openSettings(){const m=$('#menu');m.classList.add('mset','on');
  const v=(k,l)=>`<label class="f">${l}<input data-st2="${k}" value="${esc(STU[k]||'')}" maxlength="80"></label>`;
  $('#stuSet').innerHTML=`<div class="row">${v('arq','Autor / arquitecto')}${v('stu','Estudio')}</div><div class="row" style="margin-top:6px">${v('l1','Web')}${v('l2','Teléfonos')}${v('l3','Email')}</div><div class="btns" style="margin-top:8px">${STU.logo?`<img src="${STU.logo}" alt="Logo" style="height:34px;border:1px solid var(--line);border-radius:6px;padding:2px;background:#fff">`:''}<label class="btn">${STU.logo?'Cambiar logo':'Subir logo'}<input type="file" id="logoSet" accept="image/*" hidden></label>${STU.logo?'<button class="btn" data-m="logodel">Quitar logo</button>':''}</div>`;
- const c=(typeof CSESS!=='undefined')&&CSESS.get();$('#accSet').innerHTML=c?`Conectado como <b>${esc(c.email||'')}</b> · <span id="cCred2">consultando créditos…</span>`:'Sin conectar. Para renderizar en la nube, entra con tu cuenta desde <b>Render → Motor: Nube</b>.';
+ const c=(typeof CSESS!=='undefined')&&CSESS.get();$('#accSet').innerHTML=accHTML();
  if(c&&typeof cToken==='function')(async()=>{try{const t=await cToken();const r=await fetch(CLOUD.url+'/rest/v1/profiles?select=credits,plan',{headers:{apikey:CLOUD.anon,Authorization:'Bearer '+t}});const j=await r.json();const el=$('#cCred2');if(el&&j&&j[0])el.textContent=j[0].credits+' créditos · plan '+(j[0].plan||'free');}catch(e){const el=$('#cCred2');if(el)el.textContent='';}})();
  try{applyCatalogs();}catch(e){}}
 $('#menu').addEventListener('change',e=>{const t=e.target;if(t.dataset.st2){STU[t.dataset.st2]=t.value.slice(0,80);try{localStorage.setItem(STK,JSON.stringify(STU));}catch(_){}try{cloudPut('studio',{data:STU,upd:bumpLocal('stu')},2500);}catch(_){}toast('Guardado');return;}
@@ -2235,13 +2235,13 @@ function bumpLocal(k){LUPD[k]=Date.now();lset(SUPD,JSON.stringify(LUPD));return 
 function saveIdx(){lset(PIDX,JSON.stringify(PROJ));}
 function projMeta(){let m=PROJ.find(p=>p.id===S.pid);if(!m){m={id:S.pid};PROJ.unshift(m);}Object.assign(m,{name:S.name||'Proyecto',upd:S.upd||Date.now(),rooms:S.rooms.length,client:S.client||null,imgs:(S.imgs||[]).length});delete m.del;saveIdx();return m;}
 function persistProject(){try{thumbSoon();}catch(e){}if(!S.pid)S.pid=newPid();if(!S.name)S.name='Proyecto';const j=JSON.stringify(S);lset(PKEY(S.pid),j);projMeta();
- if(j.length<240000)cloudPut('p_'+S.pid,{name:S.name,upd:S.upd||Date.now(),rooms:S.rooms.length,client:S.client||null,json:j});else{CL.big=true;syncUI();}}
+ if(j.length<CL.max)cloudPut('p_'+S.pid,{name:S.name,upd:S.upd||Date.now(),rooms:S.rooms.length,client:S.client||null,json:j});else{CL.big=true;syncUI();}}
 // nube
-const CL={db:null,uid:null,first:false,docs:{},err:null,ok:0,big:false};const WQ={},WT={},WB={};
+const CL={db:null,uid:null,first:false,docs:{},err:null,ok:0,big:false,max:240000};const WQ={},WT={},WB={};
 function cloudCol(){return CL.db.collection('data/users/'+CL.uid);}
 function cloudPut(id,data,delay=1500){if(!CL.db)return;WQ[id]=data;clearTimeout(WT[id]);WT[id]=setTimeout(()=>flush(id),delay);}
 async function flush(id){if(WB[id]){WT[id]=setTimeout(()=>flush(id),800);return;}const data=WQ[id];if(!data)return;delete WQ[id];WB[id]=true;
- try{await cloudCol().doc(id).set(data);CL.ok=Date.now();CL.err=null;}catch(e){CL.err=(e&&e.code)||'error';if(CL.err==='unavailable'){WQ[id]=WQ[id]||data;WT[id]=setTimeout(()=>flush(id),4000+Math.random()*2000);}}
+ try{await cloudCol().doc(id).set(data);CL.ok=Date.now();CL.err=null;if(id.startsWith('p_')&&data.upd){const m=PROJ.find(p=>p.id===id.slice(2));if(m){m.syn=Math.max(m.syn||0,data.upd);saveIdx();}}}catch(e){CL.err=(e&&e.code)||'error';if(CL.err==='unavailable'){WQ[id]=WQ[id]||data;WT[id]=setTimeout(()=>flush(id),4000+Math.random()*2000);}}
  finally{WB[id]=false;syncUI();}}
 function onCloud(snap){
  for(const d of snap.docs)CL.docs[d.id]=d.data();const D=CL.docs,definitive=!snap.metadata.fromCache;
@@ -2249,7 +2249,7 @@ function onCloud(snap){
  for(const[id,d]of Object.entries(D)){if(!id.startsWith('p_'))continue;const pid=id.slice(2);let m=PROJ.find(p=>p.id===pid);
   if(d.del){if(m&&!(m.upd>d.upd)){PROJ=PROJ.filter(p=>p.id!==pid);try{localStorage.removeItem(PKEY(pid));}catch(e){}}continue;}
   if(!m){m={id:pid,name:d.name,upd:0,rooms:d.rooms};PROJ.push(m);}
-  if(d.upd>(m.upd||0)){m.name=d.name;m.upd=d.upd;m.rooms=d.rooms;m.client=d.client||null;lset(PKEY(pid),d.json);
+  if(d.upd>(m.upd||0)){if(m.upd&&m.upd>(m.syn||0)){try{const lj=(S&&S.pid===pid)?JSON.stringify(S):localStorage.getItem(PKEY(pid));if(lj){const cp=newPid(),P=JSON.parse(lj);P.pid=cp;P.name=(P.name||'Proyecto')+' (copia de este equipo)';P.upd=Date.now();const pj=JSON.stringify(P);lset(PKEY(cp),pj);PROJ.push({id:cp,name:P.name,upd:P.upd,rooms:(P.rooms||[]).length,syn:0});if(pj.length<CL.max)cloudPut('p_'+cp,{name:P.name,upd:P.upd,rooms:(P.rooms||[]).length,json:pj},400);toast('«'+(d.name||'Proyecto')+'» cambió en otro equipo: tus cambios de aquí quedan guardados como copia');}}catch(e){console.warn(e);}}m.name=d.name;m.upd=d.upd;m.syn=d.upd;m.rooms=d.rooms;m.client=d.client||null;lset(PKEY(pid),d.json);
    if(S&&S.pid===pid&&!(S.upd>d.upd)){try{const n=migrate(JSON.parse(d.json));S=n;hist=[];hi=-1;sel=null;roomSel=false;inval();UD=null;loadUD();afterLoad();pushHist();toast('Proyecto actualizado desde otro dispositivo');}catch(e){}}}}
  saveIdx();
  // favoritos, estudio y catálogos
@@ -2262,17 +2262,17 @@ function onCloud(snap){
  lset(SUPD,JSON.stringify(LUPD));
  // primera respuesta real: subir lo que solo está en este dispositivo
  if(definitive&&!CL.first){CL.first=true;
-  for(const m of PROJ){const d=D['p_'+m.id];if(!d||(m.upd||0)>d.upd){let j=null;try{j=localStorage.getItem(PKEY(m.id));}catch(e){}if(m.id===S.pid)j=JSON.stringify(S);if(j&&j.length<240000)cloudPut('p_'+m.id,{name:m.name,upd:m.upd||Date.now(),rooms:m.rooms||0,json:j},300+Math.random()*1500);}}
+  for(const m of PROJ){const d=D['p_'+m.id];if(!d||(m.upd||0)>d.upd){let j=null;try{j=localStorage.getItem(PKEY(m.id));}catch(e){}if(m.id===S.pid)j=JSON.stringify(S);if(j&&j.length<CL.max)cloudPut('p_'+m.id,{name:m.name,upd:m.upd||Date.now(),rooms:m.rooms||0,json:j},300+Math.random()*1500);}}
   if((FAV.length||FAVR.length)&&(!D.favs||(LUPD.favs||0)>D.favs.upd))cloudPut('favs',{list:FAV,refs:FAVR,upd:LUPD.favs||bumpLocal('favs')});
   if(!D.studio||(LUPD.stu||0)>D.studio.upd)if(LUPD.stu)cloudPut('studio',{data:STU,upd:LUPD.stu});
   if(Object.keys(MFR).length&&(!D.cats||(LUPD.cats||0)>D.cats.upd))cloudPut('cats',{MFR,upd:LUPD.cats||bumpLocal('cats')});
   for(const[fid,f]of Object.entries(FR))if(!D['fr_'+fid])cloudPut('fr_'+fid,{n:f.n,src:f.src,upd:Date.now()},500+Math.random()*2000);}
- syncUI();if($('#menu').classList.contains('on'))renderProjects();}
+ syncUI();if($('#menu').classList.contains('on'))renderProjects();try{if($('#home').classList.contains('on'))renderHome();}catch(_){}}
 (async()=>{try{if(!window.claude||!window.claude.use)return;const[db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);if(!db||!user)return;const uid=await user.id();if(!uid)return;
  CL.db=db;CL.uid=uid;syncUI();const t=setTimeout(()=>{if(!CL.first){CL.err=CL.err||'lento';syncUI();}},10000);
  cloudCol().onSnapshot(s=>{if(!s.metadata.fromCache)clearTimeout(t);onCloud(s);},e=>{clearTimeout(t);CL.err=(e&&e.code)||'error';CL.dead=true;syncUI();});}catch(e){}})();
 function syncUI(){const n=$('#syncNote');if(!n)return;const hh=t=>new Date(t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
- n.textContent=!CL.db?'Solo en este dispositivo: abre la aplicación en claude.ai con tu cuenta para sincronizar.':CL.dead?'Sin conexión con la nube; los cambios se guardan en este dispositivo.':!CL.first?'Conectando con tu cuenta…':CL.err&&CL.err!=='lento'?'No se pudo sincronizar el último cambio ('+CL.err+'); se reintentará.':'Sincronizado con tu cuenta'+(CL.ok?' · último guardado '+hh(CL.ok):'')+'. Proyectos, favoritos, fotos de frentes, catálogos y datos del estudio.'+(CL.big?' Un proyecto es demasiado grande para la nube y solo se guarda aquí.':'');}
+ n.textContent=!CL.db?(CLOUD?'Solo en este equipo: entra con tu cuenta en Inicio → ⚙ Ajustes para guardar en la nube y abrir tus proyectos en otros equipos.':'Solo en este dispositivo: abre la aplicación en claude.ai con tu cuenta para sincronizar.'):CL.err==='falta-tabla'?'La nube aún no está preparada (falta crear la tabla de proyectos en Supabase).':CL.dead?'Sin conexión con la nube; los cambios se guardan en este dispositivo.':!CL.first?'Conectando con tu cuenta…':CL.err&&CL.err!=='lento'?'No se pudo sincronizar el último cambio ('+CL.err+'); se reintentará.':'Sincronizado con tu cuenta'+(CL.ok?' · último guardado '+hh(CL.ok):'')+'. Proyectos, favoritos, fotos de frentes, catálogos y datos del estudio.'+(CL.big?' Un proyecto es demasiado grande para la nube y solo se guarda aquí.':'');}
 // gestión de proyectos
 let delArm=null;
 function renderProjects(){if(!S)return;$('#pName').value=S.name||'';const list=PROJ.filter(p=>!p.del).sort((a,b)=>(b.upd||0)-(a.upd||0));
@@ -2537,7 +2537,7 @@ function openRender(){if(!R3)return toast('La vista 3D no está disponible');con
  <p class="note">Consejo: para imágenes tipo catálogo usa «frente a la pared», ambiente tarde o noche con las tiras LED encendidas y los frentes en acabado mate.</p>`;
  $('#renderDlg').classList.add('on');cloudCredits();}
 $('#rdForm').addEventListener('change',e=>{const k=e.target.dataset.rd;if(!k)return;S.rend[k]=k==='w'||k==='ar'?+e.target.value:e.target.value;save();if(k==='eng'||k==='q'||k==='w'){$('#cloudBox').innerHTML=cloudBox();cloudCredits();}});
-$('#rdForm').addEventListener('click',async e=>{const b=e.target.closest('[data-cl]');if(!b)return;e.preventDefault();const a=b.dataset.cl;if(a==='out'){CSESS.set(null);}else{const em=($('#cEm')||{}).value,pw=($('#cPw')||{}).value;if(!em||!pw){toast('Escribe tu correo y contraseña');return;}try{const j=await cAuth(em.trim(),pw,a==='up');if(a==='up'&&!j.access_token)toast('Cuenta creada: revisa tu correo para confirmarla y luego entra');}catch(err){toast(err.message);}}$('#cloudBox').innerHTML=cloudBox();cloudCredits();});
+$('#rdForm').addEventListener('click',async e=>{const b=e.target.closest('[data-cl]');if(!b)return;e.preventDefault();const a=b.dataset.cl;if(a==='out'){CSESS.set(null);try{supaStop();}catch(_){}}else{const em=($('#cEm')||{}).value,pw=($('#cPw')||{}).value;if(!em||!pw){toast('Escribe tu correo y contraseña');return;}try{const j=await cAuth(em.trim(),pw,a==='up');if(a==='up'&&!j.access_token)toast('Cuenta creada: revisa tu correo para confirmarla y luego entra');else try{supaStart();}catch(_){}}catch(err){toast(err.message);}}$('#cloudBox').innerHTML=cloudBox();cloudCredits();});
 $('#renderDlg').addEventListener('click',e=>{const b=e.target.closest('[data-rd-gal]');if(!b)return;$('#renderDlg').classList.remove('on');openGal(S.pid,'big');});
 $('#rdForm').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.rdClose){$('#renderDlg').classList.remove('on');return;}
  if(b.dataset.rdGo&&S.rend.pano==='2'){b.disabled=true;const out=$('#rdOut'),t0=Date.now();try{const v=await doVideo(S.rend,t=>{out.innerHTML='<p class="note">'+esc(t)+'</p>';});const u=URL.createObjectURL(v.blob);RENDERS.unshift({vid:v});saveRender({blob:v.blob,t:'vid',opt:Object.assign({},S.rend),ms:Date.now()-t0,ext:v.ext,w:1920,h:1080});
@@ -4877,6 +4877,34 @@ function lzMeasure(d){const c=Math.round(d*1000)/10,cs=String(c).replace('.',','
  toast('Medida recibida: '+cs+' cm · selecciona una pared o empieza a dibujar');}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-laser]');if(b){e.preventDefault();e.stopPropagation();lzConnect();}},true);
 document.addEventListener('click',e=>{if(e.target.closest('[data-lzlog]')){e.preventDefault();const t=LZ.log.length?LZ.log.slice(-12).join('\n'):'Todavía no ha llegado nada del láser';try{navigator.clipboard.writeText(t);}catch(_){}alert('Datos recibidos del láser (copiados al portapapeles):\n\n'+t);}},true);
+/* ---- Guardado en la nube propio (Supabase): mismo motor de sincronización ---- */
+function jwtSub(t){try{return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub;}catch(e){return null;}}
+function supaDB(uid){const base=CLOUD.url+'/rest/v1/gk_docs';
+ const H=async()=>{const t=await cToken();if(!t){const e=new Error('sin sesión');e.code='sin-sesion';throw e;}return{apikey:CLOUD.anon,Authorization:'Bearer '+t,'Content-Type':'application/json'};};
+ return{collection(){return{
+  doc(id){return{async set(data){let r;try{r=await fetch(base+'?on_conflict=user_id,id',{method:'POST',headers:Object.assign(await H(),{Prefer:'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify({user_id:uid,id,data})});}catch(e){if(!e.code)e.code='unavailable';throw e;}
+   if(!r.ok){const e=new Error('nube '+r.status);e.code=r.status>=500||r.status===429?'unavailable':r.status===404?'falta-tabla':'http-'+r.status;throw e;}}};},
+  onSnapshot(cb,err){let last=null,stop=false,busy=false,fails=0;
+   const pull=async()=>{if(stop||busy)return;busy=true;try{const r=await fetch(base+'?select=id,data,updated_at&order=updated_at.asc'+(last?'&updated_at=gte.'+encodeURIComponent(last):''),{headers:await H()});
+     if(!r.ok){const e=new Error('nube '+r.status);e.code=r.status===404?'falta-tabla':'http-'+r.status;throw e;}const rows=await r.json();for(const x of rows)if(!last||x.updated_at>last)last=x.updated_at;
+     fails=0;if(CL.dead){CL.dead=false;CL.err=null;}cb({docs:rows.map(x=>({id:x.id,data:()=>x.data})),metadata:{fromCache:false}});}
+    catch(e){fails++;if(fails===1&&err)err(e);}finally{busy=false;}};
+   pull();const iv=setInterval(pull,20000),vis=()=>{if(document.visibilityState==='visible')pull();};document.addEventListener('visibilitychange',vis);addEventListener('online',pull);
+   CL.stop=()=>{stop=true;clearInterval(iv);document.removeEventListener('visibilitychange',vis);removeEventListener('online',pull);};CL.pull=pull;}};}};}
+function supaStart(){if(CL.db||!CLOUD||(window.claude&&window.claude.use))return;const s=CSESS.get();if(!s||!s.at)return;const uid=jwtSub(s.at);if(!uid)return;
+ CL.db=supaDB(uid);CL.uid=uid;CL.max=3e6;CL.first=false;CL.dead=false;CL.err=null;CL.supa=true;syncUI();const t=setTimeout(()=>{if(!CL.first){CL.err=CL.err||'lento';syncUI();}},15000);
+ cloudCol().onSnapshot(s=>{clearTimeout(t);onCloud(s);},e=>{clearTimeout(t);CL.err=(e&&e.code)||'error';CL.dead=true;syncUI();});}
+function supaStop(){try{CL.stop&&CL.stop();}catch(e){}CL.db=null;CL.uid=null;CL.docs={};CL.first=false;CL.supa=false;CL.err=null;CL.dead=false;syncUI();}
+function accHTML(){const c=CLOUD&&CSESS.get();if(!CLOUD)return'La cuenta y el guardado en la nube funcionan en la versión publicada en tu dominio.';
+ if(c)return`Conectado como <b>${esc(c.email||'')}</b> · <span id="cCred2">consultando créditos…</span><br>Tus proyectos se guardan en la nube y aparecen en cualquier equipo donde entres con esta cuenta.<div class="btns" style="margin-top:6px"><button class="btn" data-acc="sync">Sincronizar ahora</button><button class="btn" data-acc="out">Salir de la cuenta</button></div>`;
+ return`Entra con tu cuenta para guardar los proyectos en la nube y abrirlos en el Mac, la tablet o el iPad.<div class="row" style="margin-top:6px"><label class="f">Correo<input id="aEm" type="email" autocomplete="email"></label><label class="f">Contraseña<input id="aPw" type="password" autocomplete="current-password"></label></div><div class="btns" style="margin-top:6px"><button class="btn pri" data-acc="in">Entrar</button><button class="btn" data-acc="up">Crear cuenta</button></div>`;}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-acc]');if(!b)return;e.preventDefault();const a=b.dataset.acc;
+ if(a==='out'){CSESS.set(null);supaStop();toast('Has salido de tu cuenta: los proyectos siguen en este equipo');}
+ else if(a==='sync'){if(CL.pull)CL.pull();else supaStart();toast('Sincronizando…');}
+ else{const em=($('#aEm')||{}).value,pw=($('#aPw')||{}).value;if(!em||!pw){toast('Escribe tu correo y contraseña');return;}
+  try{const j=await cAuth(em.trim(),pw,a==='up');if(a==='up'&&!j.access_token)toast('Cuenta creada: revisa tu correo para confirmarla y luego entra');else{supaStart();toast('Dentro: sincronizando tus proyectos');}}catch(err){toast(err.message);}}
+ const el=$('#accSet');if(el){el.innerHTML=accHTML();}},true);
+setTimeout(()=>{try{supaStart();}catch(e){console.warn(e);}},0);
 }
 </script>
 </body>
