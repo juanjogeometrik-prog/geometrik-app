@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%231e1d1b%22/%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23B8935A%22%20stroke-width%3D%225.5%22%20stroke-linecap%3D%22square%22%3E%3Cpath%20d%3D%22M48%2015H16v34h32V34H33%22/%3E%3Cpath%20d%3D%22M48%2015v7%22/%3E%3C/g%3E%3C/svg%3E">
 <meta name="claude:search" content="Estudio de diseño de Geometrik: programa de diseño de interiores y planos de vivienda en el navegador: cocinas, baños, salones y dormitorios. Se dibujan una o varias habitaciones con muros y tabiques, se colocan muebles de un catálogo en un plano acotado, se generan alzados de cada pared con cotas del mobiliario y se recorre en 3D con materiales. Incluye presupuesto e importación de catálogos de fabricantes. Parecido a Coohom, Planner 5D o un planificador de cocinas.">
 <script src="config.js"></script>
-<script>function gkDark(){var t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;}try{var gkT=localStorage.getItem('gk-theme');if(gkT==='light'||gkT==='dark')document.documentElement.dataset.theme=gkT;}catch(e){}</script>
+<script>function gkDark(){var t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;}function gkThemeGet(){var t=null;try{var m=document.cookie.match(/(?:^|; )gktheme=(light|dark)/);if(m)t=m[1];}catch(e){}if(!t)try{t=localStorage.getItem('gk-theme');}catch(e){}return t==='light'||t==='dark'?t:null;}var gkT=gkThemeGet();if(gkT)document.documentElement.dataset.theme=gkT;</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -4908,8 +4908,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acc]
   try{const j=await cAuth(em.trim(),pw,a==='up');if(a==='up'&&!j.access_token)toast('Cuenta creada: revisa tu correo para confirmarla y luego entra');else{supaStart();toast('Dentro: sincronizando tus proyectos');}}catch(err){toast(err.message);}}
  const el=$('#accSet');if(el){el.innerHTML=accHTML();}},true);
 setTimeout(()=>{try{supaStart();}catch(e){console.warn(e);}},0);
-function thUI(){const el=$('#thSet');if(!el)return;let t='auto';try{t=localStorage.getItem('gk-theme')||'auto';}catch(e){}el.innerHTML=[['auto','Automático (como el equipo)'],['light','Claro'],['dark','Oscuro']].map(([k,l])=>`<button class="btn${t===k?' pri':''}" data-th="${k}">${l}</button>`).join('');}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(!b)return;const t=b.dataset.th;try{t==='auto'?localStorage.removeItem('gk-theme'):localStorage.setItem('gk-theme',t);}catch(_){}
+function lsUsed(){let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);n+=k.length+(localStorage.getItem(k)||'').length;}}catch(e){}return n;}
+function thUI(){const el=$('#thSet');if(!el)return;const t=gkThemeGet()||'auto';el.innerHTML=[['auto','Automático (como el equipo)'],['light','Claro'],['dark','Oscuro']].map(([k,l])=>`<button class="btn${t===k?' pri':''}" data-th="${k}">${l}</button>`).join('')+`<p class="note" style="width:100%;margin:6px 0 0">Espacio usado en este equipo: ${(lsUsed()*2/1048576).toFixed(1)} MB de unos 10 MB.</p>`;}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(!b)return;const t=b.dataset.th;try{document.cookie='gktheme='+(t==='auto'?'; max-age=0':t+'; max-age=31536000')+'; path=/; SameSite=Lax';}catch(_){}try{t==='auto'?localStorage.removeItem('gk-theme'):localStorage.setItem('gk-theme',t);}catch(_){toast('Aviso: el espacio de este navegador está lleno');}
  if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;thUI();try{redraw();}catch(_){}try{miniSoon();}catch(_){}});
 }
 </script>
