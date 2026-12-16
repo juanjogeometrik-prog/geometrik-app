@@ -2264,7 +2264,8 @@ function onCloud(snap){
  if(definitive&&!CL.first){CL.first=true;
   for(const m of PROJ){const d=D['p_'+m.id];if(!d||(m.upd||0)>d.upd){let j=null;try{j=localStorage.getItem(PKEY(m.id));}catch(e){}if(m.id===S.pid)j=JSON.stringify(S);if(j&&j.length<CL.max)cloudPut('p_'+m.id,{name:m.name,upd:m.upd||Date.now(),rooms:m.rooms||0,json:j},300+Math.random()*1500);}}
   if((FAV.length||FAVR.length)&&(!D.favs||(LUPD.favs||0)>D.favs.upd))cloudPut('favs',{list:FAV,refs:FAVR,upd:LUPD.favs||bumpLocal('favs')});
-  if(!D.studio||(LUPD.stu||0)>D.studio.upd)if(LUPD.stu)cloudPut('studio',{data:STU,upd:LUPD.stu});
+  if(Object.keys(STU||{}).some(k=>STU[k])&&(!D.studio||(LUPD.stu||0)>D.studio.upd))cloudPut('studio',{data:STU,upd:LUPD.stu||bumpLocal('stu')});
+  if(CLI.length&&(!D.clients||(LUPD.cli||0)>D.clients.upd))cloudPut('clients',{list:CLI,upd:LUPD.cli||bumpLocal('cli')});
   if(Object.keys(MFR).length&&(!D.cats||(LUPD.cats||0)>D.cats.upd))cloudPut('cats',{MFR,upd:LUPD.cats||bumpLocal('cats')});
   for(const[fid,f]of Object.entries(FR))if(!D['fr_'+fid])cloudPut('fr_'+fid,{n:f.n,src:f.src,upd:Date.now()},500+Math.random()*2000);}
  syncUI();if($('#menu').classList.contains('on'))renderProjects();try{if($('#home').classList.contains('on'))renderHome();}catch(_){}}
