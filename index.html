@@ -146,7 +146,7 @@ body.pres header,body.pres #rail,body.pres .side,body.pres #panelL,body.pres #pa
     <div class="cr" id="drPoly"><input type="number" id="drLen" inputmode="decimal" placeholder="Longitud (cm)" aria-label="Longitud de la pared en cm"><button data-dir="u" aria-label="Arriba">↑</button><button data-dir="d" aria-label="Abajo">↓</button><button data-dir="l" aria-label="Izquierda">←</button><button data-dir="r" aria-label="Derecha">→</button></div>
     <div class="cb"><select id="drType" aria-label="Tipo de estancia" style="flex:none;min-width:130px"></select><button data-d="undo">Quitar último punto</button><button data-d="close" class="pri">Cerrar estancia</button><button data-d="end">Terminar</button></div>
   </div>
-  <div id="drBox" style="display:none"><label><span id="drL1">Ancho</span><input id="drI1" type="number" inputmode="decimal"></label><label id="drB2"><span>Largo</span><input id="drI2" type="number" inputmode="decimal"></label><em>cm</em><button data-ok>OK</button></div>
+  <div id="drBox" style="display:none"><label><span id="drL1">Ancho</span><input id="drI1" type="number" inputmode="decimal"></label><label id="drB2"><span>Largo</span><input id="drI2" type="number" inputmode="decimal"></label><em>cm</em><button data-ok>OK</button><button data-laser title="Conectar un medidor láser Bosch por Bluetooth">Conectar láser</button></div>
   <div id="drTip" style="display:none"></div>
   <div id="miniW" style="display:none"><canvas id="mini3d" width="440" height="280" title="Abrir la vista 3D"></canvas><span>Vista 3D · toca para abrir</span><button id="miniX" aria-label="Ocultar la vista 3D pequeña">✕</button></div>
   <div id="distBox"><input id="distIn" type="number" inputmode="decimal" aria-label="Distancia a la pared en cm"><em>cm</em></div>
@@ -4376,7 +4376,7 @@ function gWallPanel(){const w=gW(WSEL.g);if(!w){WSEL=null;return'';}const[A,B]=g
  <div class="row"><label class="f">Tipo<select data-gw="k"><option value=""${!w.k?' selected':''}>Automático (${k==='ext'?'muro exterior':'tabique'})</option>${Object.entries(WK).map(([q,v])=>`<option value="${q}"${w.k===q?' selected':''}>${v[0]}</option>`).join('')}</select></label><label class="f">Grosor (cm)<input type="number" inputmode="numeric" data-gw="t" value="${cm(gT(w))}"></label><label class="f">Longitud (cm)<input type="number" inputmode="numeric" data-gw="len" value="${cm(L)}"></label></div>
  <p class="note">Arrastra la pared para moverla o sus puntos para girarla o alargarla: las paredes unidas a ellos les siguen. Al cambiar la longitud se mueve el extremo final.</p>
  <div class="row" style="margin-top:6px"><label class="f">Curvatura (cm)<input type="number" inputmode="numeric" data-gw="bg" value="${cm(w.bg||0)}"></label></div><p class="note">La curvatura es lo que se separa el centro de la pared de la línea recta. También puedes arrastrar el rombo del centro de la pared seleccionada. 0 = recta.</p>
- <div class="btns"><button class="btn" data-gwa="curve">${w.bg?'Hacer recta':'Curvar pared'}</button><button class="btn" data-gwa="split">Dividir pared</button><button class="btn warn" data-gwa="del">Borrar pared</button></div>`;}
+ <div class="btns"><button class="btn" data-gwa="curve">${w.bg?'Hacer recta':'Curvar pared'}</button><button class="btn" data-gwa="split">Dividir pared</button><button class="btn warn" data-gwa="del">Borrar pared</button></div><div class="btns"><button class="btn${LZ.st==='on'?' pri':''}" data-laser>${lzLbl()}</button>${LZ.st==='on'?'<button class="btn" data-lzlog>Ver datos recibidos</button>':''}</div><p class="note">Con el láser conectado, cada medida cambia la longitud de la pared seleccionada.</p>`;}
 function gWallChange(t){const w=gW(WSEL&&WSEL.g);if(!w)return false;const f=t.dataset.gw;if(!f)return false;
  if(f==='k'){if(t.value)w.k=t.value;else delete w.k;delete w.t;}
  else if(f==='t'){const v=parseFloat(t.value);if(v>=3&&v<=80)w.t=v/100;}
@@ -4389,7 +4389,7 @@ function gDrawStart(){if(DR)try{drawEnd();}catch(e){}if(!GM()&&S.rooms.length){g
  GDR={last:null,hov:null,typ:''};sel=null;roomSel=false;WSEL=null;$('#quick').style.display='none';if(view!=='2d')setView('2d');gBar();redraw();}
 function gDrawEnd(){GDR=null;const b=$('#gdBar');if(b)b.remove();redraw();}
 function gBar(){let b=$('#gdBar');if(!b){b=document.createElement('div');b.id='gdBar';b.className='gdbar';pc.parentElement.appendChild(b);b.addEventListener('click',e=>{const k=e.target.closest('button');if(!k)return;if(k.dataset.gd==='end')gDrawEnd();if(k.dataset.gd==='stop'){GDR.last=null;gBar();redraw();}});}
- b.innerHTML=`<span>${GDR&&GDR.last?(GDR.typ?'Longitud: <b>'+esc(GDR.typ)+' cm</b> · Intro para colocar':'Toca el siguiente punto · escribe una medida y pulsa Intro · Esc para cortar'):'Toca donde empieza la pared'}</span>${GDR&&GDR.last?'<button class="btn" data-gd="stop">Cortar</button>':''}<button class="btn pri" data-gd="end">Terminar</button>`;}
+ b.innerHTML=`<span>${GDR&&GDR.last?(GDR.typ?'Longitud: <b>'+esc(GDR.typ)+' cm</b> · Intro para colocar':'Toca el siguiente punto · escribe una medida y pulsa Intro · Esc para cortar'):'Toca donde empieza la pared'}</span>${GDR&&GDR.last?'<button class="btn" data-gd="stop">Cortar</button>':''}<button class="btn${LZ.st==='on'?' pri':''}" data-laser>${lzLbl()}</button><button class="btn pri" data-gd="end">Terminar</button>`;}
 function gSnapPt(x,z,last){const tol=12/V.sc,st=S.grid?.05:.01;let p=[x,z],node=null;
  for(const n of S.wg.n){if(Math.hypot(n.x-x,n.z-z)<tol&&(!node||Math.hypot(n.x-x,n.z-z)<Math.hypot(node.x-x,node.z-z)))node=n;}if(node)return{p:[node.x,node.z],node};
  if(last){const dx=x-last.x,dz=z-last.z,L=Math.hypot(dx,dz),an=Math.atan2(dz,dx),q=Math.round(an/(Math.PI/4))*(Math.PI/4);const lim=(Math.round(q/(Math.PI/2))*(Math.PI/2)===q)?6:3;if(Math.abs(an-q)<lim*Math.PI/180){const Ls=Math.round(L/st)*st;p=[last.x+Math.cos(q)*Ls,last.z+Math.sin(q)*Ls];}
@@ -4402,7 +4402,7 @@ function gDrawTap(x,z,fixed){if(!GDR)return;const sp=fixed?{p:fixed}:gSnapPt(x,z
  gLink(GDR.last,n);GDR.typ='';gSync();reflow();rebuildAll();commit();GDR.last=existed?null:n;gBar();redraw();if(existed&&S.rooms.length)toast('Espacio cerrado: '+S.rooms.length+' estancia'+(S.rooms.length>1?'s':''));}
 function gDrawKey(e){if(!GDR)return false;if(e.key==='Escape'){if(GDR.last){GDR.last=null;GDR.typ='';gBar();redraw();}else gDrawEnd();return true;}
  if(GDR.last&&/^[0-9.,]$/.test(e.key)){GDR.typ+=e.key;gBar();redraw();return true;}if(GDR.last&&e.key==='Backspace'){GDR.typ=GDR.typ.slice(0,-1);gBar();redraw();return true;}
- if(GDR.last&&e.key==='Enter'&&GDR.typ){const L=parseFloat(GDR.typ.replace(',','.'))/100,H=GDR.hov||[GDR.last.x+1,GDR.last.z];let dx=H[0]-GDR.last.x,dz=H[1]-GDR.last.z;const l=Math.hypot(dx,dz)||1;if(L>.02)gDrawTap(0,0,[mm(GDR.last.x+dx/l*L),mm(GDR.last.z+dz/l*L)]);return true;}
+ if(GDR.last&&e.key==='Enter'&&GDR.typ){const L=parseFloat(GDR.typ.replace(',','.'))/100,H=(GDR.hov&&(GDR.hov.p||GDR.hov))||[GDR.last.x+1,GDR.last.z];let dx=H[0]-GDR.last.x,dz=H[1]-GDR.last.z;if(!isFinite(dx)||!isFinite(dz)){dx=1;dz=0;}const l=Math.hypot(dx,dz)||1;if(L>.02&&isFinite(L))gDrawTap(0,0,[mm(GDR.last.x+dx/l*L),mm(GDR.last.z+dz/l*L)]);return true;}
  if(e.key==='Enter'){GDR.last=null;gBar();redraw();return true;}return false;}
 function gDrawOverlay(g,sc){if(!S.wg||EXP)return;
  if(GM()||GDR){g.save();for(const n of S.wg.n){g.beginPath();g.arc(SX(n.x),SY(n.z),GDR?4:3,0,7);g.fillStyle='#fff';g.fill();g.lineWidth=1.5;g.strokeStyle=GDR?'#A07C4A':'rgba(40,40,40,.55)';g.stroke();}g.restore();}
@@ -4841,6 +4841,41 @@ let saved=null;try{saved=localStorage.getItem(KEY)||localStorage.getItem('estudi
 try{if(!saved)throw 0;S=migrate(JSON.parse(saved));if(!S.upd)S.upd=Date.now();if(!PROJ.length){LEGACY_PID=S.pid;S.name=S.name==='Proyecto'?'Mi primer proyecto':S.name;}afterLoad();pushHist();save();}catch(e){loadTpl('piso');}
 loadUD();calcoUI();renderCat();setCam('persp');setView(has3?'3d':'2d');if(!has3)$('#views button[data-v="3d"]').disabled=true;
 let st0='plan';try{st0=localStorage.getItem('geo-step')||(S.rooms.length?'mob':'plan');}catch(e){}placeProps();setStep(st0,{view:false});titleUI();layersBtnUI();try{if(localStorage.getItem('geo-solo'))setSolo(true);}catch(e){}setTimeout(welcomeUI,400);if(!/[?&]nohome/.test(location.search))openHome();
+/* ---- Medidor láser por Bluetooth (Bosch GLM/PLR) ---- */
+const LZ={dev:null,ch:null,st:'off',log:[],last:null,
+ SVC:'02a6c0d0-0451-4000-b000-fb3210111989',CHR:'02a6c0d1-0451-4000-b000-fb3210111989'};
+function lzLbl(){return LZ.st==='on'?'Láser conectado ✓':LZ.st==='wait'?'Conectando láser…':'Conectar láser';}
+function lzUI(){document.querySelectorAll('[data-laser]').forEach(b=>{b.textContent=lzLbl();b.classList.toggle('pri',LZ.st==='on');});}
+function lzHex(v){return Array.from(new Uint8Array(v.buffer,v.byteOffset,v.byteLength)).map(x=>x.toString(16).padStart(2,'0')).join(' ');}
+function lzParse(v){/* trama Bosch: C0 55 10 … distancia en metros, float32 little-endian en el byte 7 */
+ if(v.byteLength>=11&&v.getUint8(0)===0xC0&&v.getUint8(1)===0x55&&v.getUint8(2)===0x10){const d=v.getFloat32(7,true);if(isFinite(d)&&d>0.01&&d<300)return d;}return null;}
+function lzData(e){const v=e.target.value;LZ.log.push(lzHex(v));if(LZ.log.length>40)LZ.log.shift();const d=lzParse(v);if(d!=null)lzMeasure(d);}
+async function lzConnect(){
+ if(LZ.st==='on'){if(confirmLz())lzOff();return;}
+ if(!navigator.bluetooth){toast(/iPad|iPhone|Macintosh/.test(navigator.userAgent)&&'ontouchend' in document?'En iPad y iPhone Safari no deja usar Bluetooth desde una web. Usa Chrome en el Mac/PC o en Android':'Para conectar el láser abre Geometrik en Google Chrome (Mac, PC o Android)');return;}
+ try{LZ.st='wait';lzUI();
+  const dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'GLM'},{namePrefix:'PLR'},{namePrefix:'Bosch'},{services:[LZ.SVC]}],optionalServices:[LZ.SVC]});
+  LZ.dev=dev;dev.addEventListener('gattserverdisconnected',()=>{LZ.st='off';LZ.ch=null;lzUI();toast('Láser desconectado');});
+  const srv=await dev.gatt.connect(),s=await srv.getPrimaryService(LZ.SVC),ch=await s.getCharacteristic(LZ.CHR);
+  LZ.ch=ch;ch.addEventListener('characteristicvaluechanged',lzData);await ch.startNotifications();
+  try{await ch.writeValue(new Uint8Array([0xC0,0x55,0x02,0x01,0x00,0x1A]));}catch(e){console.warn('lz sync',e);}
+  LZ.st='on';lzUI();toast('Láser conectado: mide y la medida pasa sola a la pared');
+ }catch(e){LZ.st='off';lzUI();if(e&&e.name!=='NotFoundError')toast('No he podido conectar el láser: '+(e.message||e));console.warn(e);}}
+function confirmLz(){return window.confirm('¿Desconectar el láser?');}
+function lzOff(){try{LZ.dev&&LZ.dev.gatt.disconnect();}catch(e){}LZ.st='off';LZ.ch=null;lzUI();}
+function lzMeasure(d){const c=Math.round(d*1000)/10,cs=String(c).replace('.',',');LZ.last=d;
+ /* 1) dibujando paredes libres: coloca el tramo en la dirección del cursor */
+ if(GDR&&GDR.last){GDR.typ=String(c);gBar();gDrawKey({key:'Enter'});toast('Pared de '+cs+' cm colocada');return;}
+ if(GDR){toast('Medida '+cs+' cm: primero toca donde empieza la pared');return;}
+ /* 2) dibujando estancias: rellena la casilla activa */
+ if(DR&&DR.pts.length){const a=document.activeElement,i=(a&&(a.id==='drI2'))?a:$('#drI1');i.value=c;DR.typed=true;if(i.id==='drI1'&&$('#drB2').style.display!=='none'){const j=$('#drI2');j.focus();j.select();}else drBoxOk();toast('Medida '+cs+' cm');return;}
+ /* 3) una casilla numérica con el cursor dentro */
+ const a=document.activeElement;if(a&&a.tagName==='INPUT'&&a.type==='number'){a.value=c;a.dispatchEvent(new Event('input',{bubbles:true}));a.dispatchEvent(new Event('change',{bubbles:true}));toast('Medida '+cs+' cm');return;}
+ /* 4) una pared seleccionada: cambia su longitud */
+ if(WSEL&&WSEL.g&&gW(WSEL.g)){const t={dataset:{gw:'len'},value:c};if(gWallChange(t)){try{renderProps();}catch(e){}redraw();toast('Pared ajustada a '+cs+' cm');}return;}
+ toast('Medida recibida: '+cs+' cm · selecciona una pared o empieza a dibujar');}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-laser]');if(b){e.preventDefault();e.stopPropagation();lzConnect();}},true);
+document.addEventListener('click',e=>{if(e.target.closest('[data-lzlog]')){e.preventDefault();const t=LZ.log.length?LZ.log.slice(-12).join('\n'):'Todavía no ha llegado nada del láser';try{navigator.clipboard.writeText(t);}catch(_){}alert('Datos recibidos del láser (copiados al portapapeles):\n\n'+t);}},true);
 }
 </script>
 </body>
