@@ -13,9 +13,14 @@ jobs:
       - uses: actions/checkout@v4
       - name: Consulta a la base de datos
         run: |
-          URL=$(grep -o "https://[a-z0-9]*\.supabase\.co" config.js)
-          KEY=$(grep -o "sb_publishable_[A-Za-z0-9_-]*" config.js)
-          echo "Proyecto: $URL · clave pública: ${KEY:0:18}…"
-          code=$(curl -s -o /tmp/r.txt -w "%{http_code}" "$URL/rest/v1/render_jobs?select=id&limit=1" -H "apikey: $KEY")
-          echo "Supabase respondió: $code"; head -c 300 /tmp/r.txt; echo"
-          if [ "$code" -ge 500 ] || [ "$code" = "000" ]; then echo "Supabase no responde: puede estar pausado. Entra en supabase.com y pulsa Resume project."; exit 1; fi
+          URL=$(grep -o 'https://[a-z0-9]*\.supabase\.co' config.js)
+          KEY=$(grep -o 'sb_publishable_[A-Za-z0-9_-]*' config.js)
+          echo "Proyecto: $URL"
+          code=$(curl -s -o /tmp/r.txt -w '%{http_code}' "$URL/rest/v1/render_jobs?select=id&limit=1" -H "apikey: $KEY")
+          echo "Supabase respondió: $code"
+          head -c 300 /tmp/r.txt
+          echo
+          if [ "$code" -ge 500 ] || [ "$code" = "000" ]; then
+            echo "Supabase no responde: puede estar pausado. Entra en supabase.com y pulsa Resume project."
+            exit 1
+          fi
