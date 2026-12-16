@@ -10,11 +10,12 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - name: Consulta a la base de datos
         run: |
-          URL=$(grep -o "https://[a-z0-9]*\.supabase\.co" config.js 2>/dev/null || true)
-          if [ -z "$URL" ]; then URL="https://asqclflgqpzmpsihebjm.supabase.co"; fi
-          KEY=$(curl -s https://raw.githubusercontent.com/${{ github.repository }}/main/config.js | grep -o "sb_publishable_[A-Za-z0-9_-]*")
-          code=$(curl -s -o /dev/null -w "%{http_code}" "$URL/rest/v1/render_jobs?select=id&limit=1" -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
-          echo "Supabase respondió: $code"
+          URL=$(grep -o "https://[a-z0-9]*\.supabase\.co" config.js)
+          KEY=$(grep -o "sb_publishable_[A-Za-z0-9_-]*" config.js)
+          echo "Proyecto: $URL · clave pública: ${KEY:0:18}…"
+          code=$(curl -s -o /tmp/r.txt -w "%{http_code}" "$URL/rest/v1/render_jobs?select=id&limit=1" -H "apikey: $KEY")
+          echo "Supabase respondió: $code"; head -c 300 /tmp/r.txt; echo"
           if [ "$code" -ge 500 ] || [ "$code" = "000" ]; then echo "Supabase no responde: puede estar pausado. Entra en supabase.com y pulsa Resume project."; exit 1; fi
