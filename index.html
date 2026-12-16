@@ -234,8 +234,8 @@ body.pres header,body.pres #rail,body.pres .side,body.pres #panelL,body.pres #pa
    <div><h3>Estudio</h3><p class="lpp">Hasta 3 usuarios</p><ul><li>Todo lo del Profesional</li><li>Más renders al mes</li><li>Soporte prioritario</li></ul></div></div></section>
 
  <section class="lend" id="lcon"><h2>Tu próxima reforma, en 3D desde la primera visita</h2>
-  <div class="lcta"><button class="lbtn pri big" data-lgo>Acceder a mis proyectos <span aria-hidden="true">→</span></button><a class="lbtn big" href="mailto:info.geometrik@gmail.com?subject=Geometrik%20Estudio%203D">Contactar</a></div>
-  <p class="lfoot">© 2026 Geometrik · <a href="https://geometrik.es" target="_blank" rel="noopener">geometrik.es</a> · <a href="mailto:info.geometrik@gmail.com">info.geometrik@gmail.com</a></p></section>
+  <div class="lcta"><button class="lbtn pri big" data-lgo>Acceder a mis proyectos <span aria-hidden="true">→</span></button><a class="lbtn big" href="mailto:info@geometrik.es?subject=Geometrik%20Estudio%203D">Contactar</a></div>
+  <p class="lfoot">© 2026 Geometrik · <a href="https://geometrik.es" target="_blank" rel="noopener">geometrik.es</a> · <a href="mailto:info@geometrik.es">info@geometrik.es</a></p></section>
 </div>
 <style>
 @media(max-width:620px){[data-lopen] .tx{display:none}}
@@ -2117,7 +2117,7 @@ async function exportDXF(){const P=PRI(),U=P.dxfu==='mm'?1000:P.dxfu==='cm'?100:
 /* ---------- Impresión de planos a escala (PDF) ---------- */
 const PXMM=8,VPX=.264583,PAPERS={A4:[297,210],A3:[420,297]};
 const STK='estudio3d-estudio-v1';let STU={};try{STU=JSON.parse(localStorage.getItem(STK)||'{}')||{};}catch(e){STU={};}
-STU=Object.assign({stu:'GEOMETRIK',l1:'geometrik.es · @geometrik.bcn',l2:'677 453 234',l3:'info.geometrik@gmail.com',arq:'Juan José Barquero'},STU);if(STU.l1==='Construcción e interiorismo')STU.l1='geometrik.es · @geometrik.bcn';if(STU.stu==='Geometrik')STU.stu='GEOMETRIK';
+STU=Object.assign({stu:'GEOMETRIK',l1:'geometrik.es · @geometrik.bcn',l2:'677 453 234',l3:'info@geometrik.es',arq:'Juan José Barquero'},STU);if(STU.l1==='Construcción e interiorismo')STU.l1='geometrik.es · @geometrik.bcn';if(STU.stu==='Geometrik')STU.stu='GEOMETRIK';
 let DL=null;try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{DL=d;}).catch(()=>{});}catch(e){}
 function PRI(){S.print=Object.assign({fmt:'A3',ori:'h',scale:50,units:'m',planta:'Planta 0',plans:{ref:true},elev:{},mun:'',com:'',prov:'',calle:'',cp:'',prom:'',dni:'',tel:'',year:String(new Date().getFullYear()),exp:''},S.print||{});return S.print;}
 function pgeo(P){let[W,H]=PAPERS[P.fmt];if(P.ori==='v')[W,H]=[H,W];const m=10,two=P.ori==='v'||P.fmt==='A4',cbh=two?20:11;return{W,H,m,cbh,two,ax:m+3,ay:m+3,aw:W-2*m-6,ah:H-2*m-cbh-6};}
