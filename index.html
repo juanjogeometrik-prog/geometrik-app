@@ -238,6 +238,7 @@ body.pres header,body.pres #rail,body.pres .side,body.pres #panelL,body.pres #pa
   <p class="lfoot">© 2026 Geometrik · <a href="https://geometrik.es" target="_blank" rel="noopener">geometrik.es</a> · <a href="mailto:info.geometrik@gmail.com">info.geometrik@gmail.com</a></p></section>
 </div>
 <style>
+@media(max-width:620px){[data-lopen] .tx{display:none}}
 #intro{display:none;position:fixed;inset:0;z-index:85;background:var(--bg);overflow:auto;color:var(--ink);scroll-behavior:smooth}
 #intro.on{display:block}#intro.out{animation:iOut .4s ease forwards}@keyframes iOut{to{opacity:0}}
 #intro .lnav{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:22px;padding:12px clamp(18px,4vw,48px);background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
@@ -286,7 +287,7 @@ body.pres header,body.pres #rail,body.pres .side,body.pres #panelL,body.pres #pa
 </style>
 
 
-<div id="home"><div class="htop"><div class="brand"><span class="gmark" id="homeLogo" role="img" aria-label="Geometrik Estudio 3D"><svg class="gsym" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="square" aria-hidden="true"><path d="M50 12H12v40h40V34H33"/><path d="M50 12v9"/><path d="M50 21a13 13 0 0 1-13 13" stroke-width="1.6"/></svg><span class="gwm"><b>GEOMETRIK</b><small>ESTUDIO 3D</small></span></span></div><span class="hsp"></span><button class="btn" data-h="ajustes" style="margin-right:8px">⚙ Ajustes</button><button class="btn" data-h="close">Volver al proyecto</button></div><div id="homeIn"></div></div>
+<div id="home"><div class="htop"><div class="brand"><span class="gmark" id="homeLogo" role="img" aria-label="Geometrik Estudio 3D"><svg class="gsym" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="square" aria-hidden="true"><path d="M50 12H12v40h40V34H33"/><path d="M50 12v9"/><path d="M50 21a13 13 0 0 1-13 13" stroke-width="1.6"/></svg><span class="gwm"><b>GEOMETRIK</b><small>ESTUDIO 3D</small></span></span></div><span class="hsp"></span><button class="btn" data-lopen style="margin-right:8px" title="Volver a la pantalla de presentación" aria-label="Pantalla de inicio">⌂<span class="tx"> Pantalla de inicio</span></button><button class="btn" data-h="ajustes" style="margin-right:8px">⚙ Ajustes</button><button class="btn" data-h="close">Volver al proyecto</button></div><div id="homeIn"></div></div>
   <div id="welcome" style="display:none"><div class="wc"><span class="ttl">Empieza tu proyecto</span><p>Elige cómo quieres arrancar. Podrás cambiarlo todo después.</p>
    <button class="wb pri" data-w="imp"><b>Importar plano</b><small>DWG, DXF, PDF o foto. Las estancias se crean solas.</small></button>
    <button class="wb" data-w="tpl"><b>Usar una plantilla</b><small>Cocina, baño, salón, dormitorio o vivienda completa.</small></button>
@@ -5016,7 +5017,9 @@ function introInit(){const el=$('#intro');if(!el)return;if(/[?&](nohome|nointro)
  $('#introAcc').textContent=c?('Conectado como '+(c.email||'')+(n?' · '+n+' proyecto'+(n===1?'':'s'):'')):(n?n+' proyecto'+(n===1?'':'s')+' en este equipo':'');
  el.scrollTop=0;}
 function introClose(then){const el=$('#intro');if(!el||!el.classList.contains('on'))return;el.classList.add('out');setTimeout(()=>{el.classList.remove('on','out');if(then)then();},430);}
-document.addEventListener('click',e=>{if(e.target.closest('[data-lgo]')){introClose();}else if(e.target.closest('[data-ldemo]')){introClose(()=>{const b=[...document.querySelectorAll('#home button')].find(x=>/proyecto de ejemplo/i.test(x.textContent));if(b)b.click();});}});
+function introOpen(){const el=$('#intro');if(!el)return;el.classList.remove('out');el.classList.add('on');introInit2();}
+function introInit2(){const el=$('#intro');const c=(typeof CLOUD!=='undefined'&&CLOUD&&CSESS.get())||null,n=(PROJ||[]).filter(p=>!p.del).length;$('#introAcc').textContent=c?('Conectado como '+(c.email||'')+(n?' · '+n+' proyecto'+(n===1?'':'s'):'')):(n?n+' proyecto'+(n===1?'':'s')+' en este equipo':'');el.scrollTop=0;}
+document.addEventListener('click',e=>{if(e.target.closest('[data-lopen]')){introOpen();return;}if(e.target.closest('[data-lgo]')){introClose();}else if(e.target.closest('[data-ldemo]')){introClose(()=>{const b=[...document.querySelectorAll('#home button')].find(x=>/proyecto de ejemplo/i.test(x.textContent));if(b)b.click();});}});
 document.addEventListener('keydown',e=>{const el=$('#intro');if(el&&el.classList.contains('on')&&(e.key==='Escape')){introClose();}});
 }
 </script>
