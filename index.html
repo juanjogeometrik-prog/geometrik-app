@@ -189,7 +189,104 @@ body.pres header,body.pres #rail,body.pres .side,body.pres #panelL,body.pres #pa
   <div id="ddMenu" style="display:none"></div><div id="noteBox" style="display:none"><input id="noteIn" placeholder="Escribe la nota y pulsa Intro" maxlength="80"><button data-nok>OK</button></div>
   <div id="soloBar"><button data-sv="2d">Planta</button><button data-sv="alz">Alzado</button><button data-sv="3d">3D</button><button data-layers>Capas</button><button id="soloExit" class="pri">Salir ✕</button></div>
   <div id="gal"><div id="galHead"></div><div id="galBody"></div></div>
-  <div id="home"><div class="htop"><div class="brand"><span class="gmark" id="homeLogo" role="img" aria-label="Geometrik Estudio 3D"><svg class="gsym" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="square" aria-hidden="true"><path d="M50 12H12v40h40V34H33"/><path d="M50 12v9"/><path d="M50 21a13 13 0 0 1-13 13" stroke-width="1.6"/></svg><span class="gwm"><b>GEOMETRIK</b><small>ESTUDIO 3D</small></span></span></div><span class="hsp"></span><button class="btn" data-h="ajustes" style="margin-right:8px">⚙ Ajustes</button><button class="btn" data-h="close">Volver al proyecto</button></div><div id="homeIn"></div></div>
+  <div id="intro" class="on" aria-label="Geometrik Estudio 3D">
+ <nav class="lnav"><span class="gmark" aria-label="Geometrik Estudio 3D"><svg class="gsym" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="square" aria-hidden="true"><path d="M50 12H12v40h40V34H33"/><path d="M50 12v9"/><path d="M50 21a13 13 0 0 1-13 13" stroke-width="1.6"/></svg><span class="gwm"><b>GEOMETRIK</b><small>ESTUDIO 3D</small></span></span>
+  <span class="lnl"><a href="#lfun">Funciones</a><a href="#lqui">Para quién</a><a href="#lpla">Planes</a><a href="#lcon">Contacto</a></span>
+  <button class="lbtn pri" data-lgo>Acceder</button></nav>
+
+ <section class="lhero">
+  <div class="lht">
+   <p class="leye">Software de diseño para reformas e interiorismo</p>
+   <h1>Diseña la reforma.<br>Enséñala en 3D.<br><em>Cierra el proyecto.</em></h1>
+   <p class="llead">Dibuja el plano, elige acabados y muebles, y presenta a tu cliente la reforma en 3D desde la tablet, en la misma visita. Todo en el navegador, sin instalar nada.</p>
+   <div class="lcta"><button class="lbtn pri big" data-lgo>Acceder a mis proyectos <span aria-hidden="true">→</span></button><button class="lbtn big" data-ldemo>Ver un proyecto de ejemplo</button></div>
+   <p class="ltrust"><span>Hecho en España</span><span>En español</span><span>Mac, Windows, iPad y Android</span></p>
+   <p class="lacc" id="introAcc"></p>
+  </div>
+  <div class="lhv"><div class="lframe"><div class="lbar"><i></i><i></i><i></i><span>geometrikestudio3d.com</span></div><img src="lp/app.webp" alt="Editor de Geometrik con el plano de una cocina" width="1600" height="900"></div>
+   <figure class="lfloat"><img src="lp/cocina.webp" alt="Cocina en 3D diseñada con Geometrik" width="1600" height="900" loading="lazy"><figcaption>Vista 3D en tiempo real</figcaption></figure></div>
+ </section>
+
+ <section class="lsteps" aria-label="Cómo funciona">
+  <div><b>01</b><h3>Plano</h3><p>Dibuja o importa DWG, PDF o una foto. Mide con láser Bluetooth.</p></div>
+  <div><b>02</b><h3>Obra y acabados</h3><p>Paredes libres y curvas, alicatados por zonas, suelos y pintura.</p></div>
+  <div><b>03</b><h3>Interiores</h3><p>Cocinas, baños y armarios que se imantan a la pared.</p></div>
+  <div><b>04</b><h3>Presentación</h3><p>3D, render y modo cliente para enseñarlo en la visita.</p></div>
+ </section>
+
+ <section class="lfeat" id="lfun">
+  <div class="lrow"><div class="lri"><img src="lp/plano.webp" alt="Plano acotado de una cocina" loading="lazy" width="1078" height="1188"></div>
+   <div class="lrt"><p class="leye">Planos</p><h2>Un plano limpio y acotado en minutos</h2><ul><li>Paredes que se enlazan entre sí, en diagonal o curvas</li><li>Importa el plano del cliente en DWG, DXF, PDF o imagen</li><li>Mide en obra con un láser Bosch y la pared se dibuja sola</li><li>Varias plantas, cotas y superficies automáticas</li></ul></div></div>
+  <div class="lrow rev"><div class="lri"><img src="lp/alzado.webp" alt="Alzado acotado de los muebles de cocina" loading="lazy" width="1160" height="880"></div>
+   <div class="lrt"><p class="leye">Documentación de obra</p><h2>Alzados y medidas listos para el taller</h2><ul><li>Alzado de cada pared con módulos numerados y cotas</li><li>Planos e informes en PDF con el cajetín de tu estudio</li><li>Hojas de fabricación para muebles a medida</li></ul></div></div>
+  <div class="lrow"><div class="lri"><img src="lp/vista3d.webp" alt="Maqueta 3D de una cocina" loading="lazy" width="1400" height="788"></div>
+   <div class="lrt"><p class="leye">Cocinas, baños y acabados</p><h2>Todo lo que se elige en una reforma</h2><ul><li>Más de 750 elementos: cocinas, baños, armarios y mobiliario</li><li>Catálogo cerámico propio con todos los aparejos de colocación</li><li>Ducha a techo, zócalo y pintura en la misma pared</li><li>Sin marcas: tú decides proveedor y precio</li></ul></div></div>
+  <div class="lrow rev"><div class="lri"><img src="lp/cocina.webp" alt="Cocina en 3D lista para presentar" loading="lazy" width="1600" height="900"></div>
+   <div class="lrt"><p class="leye">Presentación al cliente</p><h2>El cliente lo ve, lo entiende y decide</h2><ul><li>Prepara en el ordenador y presenta en la tablet</li><li>Cambia un acabado delante del cliente y se ve al instante</li><li>Render fotográfico en la nube</li><li>Tus proyectos guardados en la nube, en todos tus equipos</li></ul></div></div>
+ </section>
+
+ <section class="lwho" id="lqui"><h2>Pensado para quien hace reformas</h2>
+  <div class="lcards"><div><h3>Estudios de interiorismo</h3><p>Del boceto a la presentación sin cambiar de programa.</p></div><div><h3>Empresas de reformas</h3><p>Planos y alzados claros para el cliente y para la obra.</p></div><div><h3>Tiendas de cocina y baño</h3><p>Diseña en la visita y cierra la venta con el 3D.</p></div></div></section>
+
+ <section class="lplans" id="lpla"><h2>Planes por suscripción mensual</h2><p class="lsub">Sin permanencia. Precios de lanzamiento próximamente: escríbenos y te avisamos.</p>
+  <div class="lcards"><div><h3>Básico</h3><p class="lpp">1 usuario</p><ul><li>Planos, obra y 3D</li><li>Acabados y catálogo cerámico</li><li>Presentación en tablet</li></ul></div>
+   <div class="hl"><span class="ltag">Recomendado</span><h3>Profesional</h3><p class="lpp">1 usuario</p><ul><li>Todo lo del Básico</li><li>Render en la nube</li><li>PDF, DWG y hojas de fabricación</li><li>Proyectos en la nube</li></ul></div>
+   <div><h3>Estudio</h3><p class="lpp">Hasta 3 usuarios</p><ul><li>Todo lo del Profesional</li><li>Más renders al mes</li><li>Soporte prioritario</li></ul></div></div></section>
+
+ <section class="lend" id="lcon"><h2>Tu próxima reforma, en 3D desde la primera visita</h2>
+  <div class="lcta"><button class="lbtn pri big" data-lgo>Acceder a mis proyectos <span aria-hidden="true">→</span></button><a class="lbtn big" href="mailto:info.geometrik@gmail.com?subject=Geometrik%20Estudio%203D">Contactar</a></div>
+  <p class="lfoot">© 2026 Geometrik · <a href="https://geometrik.es" target="_blank" rel="noopener">geometrik.es</a> · <a href="mailto:info.geometrik@gmail.com">info.geometrik@gmail.com</a></p></section>
+</div>
+<style>
+#intro{display:none;position:fixed;inset:0;z-index:85;background:var(--bg);overflow:auto;color:var(--ink);scroll-behavior:smooth}
+#intro.on{display:block}#intro.out{animation:iOut .4s ease forwards}@keyframes iOut{to{opacity:0}}
+#intro .lnav{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:22px;padding:12px clamp(18px,4vw,48px);background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+#intro .lnav .gsym{width:34px;height:34px}#intro .lnl{display:flex;gap:22px;margin-left:auto;font-size:14px}#intro .lnl a{color:var(--mut);text-decoration:none}#intro .lnl a:hover{color:var(--ink)}
+#intro .lbtn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:11px;background:var(--card);color:var(--ink);font:600 14px Jost,system-ui;padding:10px 18px;cursor:pointer;text-decoration:none;transition:transform .15s,box-shadow .15s}
+#intro .lbtn.pri{background:var(--acc);border-color:var(--acc);color:#fff;box-shadow:0 8px 22px rgba(160,124,74,.28)}#intro .lbtn:hover{transform:translateY(-1px)}#intro .lbtn.big{font-size:16px;padding:15px 24px}
+#intro .lbtn:focus-visible,#intro a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+#intro .leye{font:600 12px Jost,system-ui;letter-spacing:.16em;text-transform:uppercase;color:var(--acc);margin:0 0 14px}
+#intro h1,#intro h2{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;letter-spacing:-.01em;text-wrap:balance;margin:0}
+#intro h1{font-size:clamp(40px,5.4vw,70px);line-height:1.02}#intro h1 em,#intro h2 em{color:var(--acc)}
+#intro h2{font-size:clamp(30px,3.4vw,44px);line-height:1.08}
+#intro h3{font:600 17px Jost,system-ui;margin:0 0 6px}
+#intro .lhero{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:clamp(28px,4vw,60px);align-items:center;max-width:1280px;margin:0 auto;padding:clamp(36px,6vw,84px) clamp(18px,4vw,48px) 40px}
+#intro .llead{font-size:18px;line-height:1.55;color:var(--mut);margin:22px 0 28px;max-width:32em}
+#intro .lcta{display:flex;flex-wrap:wrap;gap:12px}
+#intro .ltrust{display:flex;flex-wrap:wrap;gap:8px 18px;margin:26px 0 0;font-size:13px;color:var(--mut)}#intro .ltrust span::before{content:"✓";color:var(--acc);margin-right:6px;font-weight:700}
+#intro .lacc{font-size:13px;color:var(--mut);margin:10px 0 0;min-height:1em}
+#intro .lhv{position:relative;padding:0 0 60px}
+#intro .lframe{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card);box-shadow:0 30px 70px -20px rgba(31,30,28,.35)}
+#intro .lbar{display:flex;align-items:center;gap:6px;padding:9px 12px;border-bottom:1px solid var(--line);background:var(--soft)}#intro .lbar i{width:9px;height:9px;border-radius:50%;background:var(--line)}#intro .lbar span{margin-left:10px;font-size:11px;color:var(--mut)}
+#intro img{display:block;width:100%;height:auto}
+#intro .lfloat{position:absolute;left:-7%;bottom:0;width:52%;margin:0;border-radius:12px;overflow:hidden;border:4px solid var(--card);box-shadow:0 24px 50px -14px rgba(31,30,28,.45)}
+#intro .lfloat figcaption{position:absolute;left:10px;bottom:10px;background:rgba(31,30,28,.78);color:#EFE7D8;font-size:11px;font-weight:600;padding:4px 9px;border-radius:999px}
+#intro .lsteps{display:grid;grid-template-columns:repeat(4,1fr);max-width:1280px;margin:20px auto 0;padding:0 clamp(18px,4vw,48px);gap:0}
+#intro .lsteps div{padding:24px 22px 26px;border-top:2px solid var(--line)}#intro .lsteps div:first-child{border-top-color:var(--acc)}
+#intro .lsteps b{font:500 14px Jost,system-ui;color:var(--acc);display:block;margin-bottom:10px}#intro .lsteps p{margin:0;color:var(--mut);font-size:14px;line-height:1.5}
+#intro .lfeat{max-width:1180px;margin:0 auto;padding:clamp(40px,6vw,90px) clamp(18px,4vw,48px) 20px;display:grid;gap:clamp(48px,7vw,100px)}
+#intro .lrow{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(28px,5vw,70px);align-items:center}#intro .lrow.rev .lri{order:2}
+#intro .lri{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#fff;box-shadow:0 22px 50px -24px rgba(31,30,28,.35)}
+#intro .lrow:first-child .lri{max-width:460px;justify-self:center}
+#intro .lrt ul{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:10px}#intro .lrt li{position:relative;padding-left:24px;color:var(--mut);line-height:1.5}#intro .lrt li::before{content:"";position:absolute;left:0;top:.55em;width:12px;height:2px;background:var(--acc)}
+#intro .lwho,#intro .lplans{max-width:1180px;margin:0 auto;padding:clamp(50px,7vw,100px) clamp(18px,4vw,48px) 0;text-align:center}
+#intro .lsub{color:var(--mut);margin:12px 0 0}
+#intro .lcards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:34px;text-align:left}
+#intro .lcards>div{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px}#intro .lcards p{color:var(--mut);margin:0;line-height:1.5}
+#intro .lplans .lcards>div.hl{border:2px solid var(--acc);box-shadow:0 18px 40px -20px rgba(160,124,74,.55)}
+#intro .ltag{position:absolute;top:-11px;left:22px;background:var(--acc);color:#fff;font:600 11px Jost,system-ui;letter-spacing:.06em;padding:3px 10px;border-radius:999px}
+#intro .lpp{font-size:13px;margin:0 0 12px!important}#intro .lplans ul{margin:0;padding:0 0 0 18px;color:var(--mut);line-height:1.7;font-size:14px}
+#intro .lend{margin:clamp(60px,8vw,110px) 0 0;background:#1F1E1C;color:#EFE7D8;text-align:center;padding:clamp(56px,7vw,90px) 20px 30px}
+#intro .lend h2{color:#EFE7D8;max-width:16em;margin:0 auto 28px}#intro .lend .lcta{justify-content:center}#intro .lend .lbtn:not(.pri){background:transparent;color:#EFE7D8;border-color:#4a4740}
+#intro .lfoot{margin:46px 0 0;font-size:13px;color:#B9AFA2}#intro .lfoot a{color:#B9AFA2}
+#intro .lht>*{animation:lUp .7s cubic-bezier(.2,.7,.2,1) both}#intro .lht>:nth-child(2){animation-delay:.07s}#intro .lht>:nth-child(3){animation-delay:.14s}#intro .lht>:nth-child(4){animation-delay:.21s}#intro .lht>:nth-child(5){animation-delay:.28s}
+#intro .lhv{animation:lUp .9s .2s cubic-bezier(.2,.7,.2,1) both}@keyframes lUp{from{opacity:0;transform:translateY(14px)}}
+@media(max-width:900px){#intro .lhero,#intro .lrow{grid-template-columns:1fr}#intro .lrow.rev .lri{order:0}#intro .lsteps{grid-template-columns:1fr 1fr}#intro .lcards{grid-template-columns:1fr}#intro .lnl{display:none}#intro .lnav .lbtn{margin-left:auto}#intro .lfloat{left:auto;right:-2%;width:48%}}
+@media(max-width:520px){#intro .lsteps{grid-template-columns:1fr}#intro .lnav .gwm small{display:none}}
+</style>
+
+
+<div id="home"><div class="htop"><div class="brand"><span class="gmark" id="homeLogo" role="img" aria-label="Geometrik Estudio 3D"><svg class="gsym" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="square" aria-hidden="true"><path d="M50 12H12v40h40V34H33"/><path d="M50 12v9"/><path d="M50 21a13 13 0 0 1-13 13" stroke-width="1.6"/></svg><span class="gwm"><b>GEOMETRIK</b><small>ESTUDIO 3D</small></span></span></div><span class="hsp"></span><button class="btn" data-h="ajustes" style="margin-right:8px">⚙ Ajustes</button><button class="btn" data-h="close">Volver al proyecto</button></div><div id="homeIn"></div></div>
   <div id="welcome" style="display:none"><div class="wc"><span class="ttl">Empieza tu proyecto</span><p>Elige cómo quieres arrancar. Podrás cambiarlo todo después.</p>
    <button class="wb pri" data-w="imp"><b>Importar plano</b><small>DWG, DXF, PDF o foto. Las estancias se crean solas.</small></button>
    <button class="wb" data-w="tpl"><b>Usar una plantilla</b><small>Cocina, baño, salón, dormitorio o vivienda completa.</small></button>
@@ -4844,7 +4941,7 @@ new MutationObserver(setBg).observe(document.documentElement,{attributes:true,at
 let saved=null;try{saved=localStorage.getItem(KEY)||localStorage.getItem('estudio3d-proyecto-v1');}catch(e){}
 try{if(!saved)throw 0;S=migrate(JSON.parse(saved));if(!S.upd)S.upd=Date.now();if(!PROJ.length){LEGACY_PID=S.pid;S.name=S.name==='Proyecto'?'Mi primer proyecto':S.name;}afterLoad();pushHist();save();}catch(e){loadTpl('piso');}
 loadUD();calcoUI();renderCat();setCam('persp');setView(has3?'3d':'2d');if(!has3)$('#views button[data-v="3d"]').disabled=true;
-let st0='plan';try{st0=localStorage.getItem('geo-step')||(S.rooms.length?'mob':'plan');}catch(e){}placeProps();setStep(st0,{view:false});titleUI();layersBtnUI();try{if(localStorage.getItem('geo-solo'))setSolo(true);}catch(e){}setTimeout(welcomeUI,400);if(!/[?&]nohome/.test(location.search))openHome();
+let st0='plan';try{st0=localStorage.getItem('geo-step')||(S.rooms.length?'mob':'plan');}catch(e){}placeProps();setStep(st0,{view:false});titleUI();layersBtnUI();try{if(localStorage.getItem('geo-solo'))setSolo(true);}catch(e){}setTimeout(welcomeUI,400);if(!/[?&]nohome/.test(location.search))openHome();introInit();
 /* ---- Medidor láser por Bluetooth (Bosch GLM/PLR) ---- */
 const LZ={dev:null,ch:null,st:'off',log:[],last:null,
  SVC:'02a6c0d0-0451-4000-b000-fb3210111989',CHR:'02a6c0d1-0451-4000-b000-fb3210111989'};
@@ -4914,6 +5011,13 @@ function thDiag(){const ua=navigator.userAgent,m=ua.match(/(Edg|Chrome|Firefox|V
  return [(m?m[1].replace('Edg','Edge')+' '+m[2]:'navegador ?'),'guardado '+ls+'/'+((document.cookie.match(/gktheme=(\w+)/)||[])[1]||'-'),'aplicado '+(document.documentElement.dataset.theme||'auto'),'esquema '+getComputedStyle(document.documentElement).colorScheme,'fondo '+getComputedStyle(document.body).backgroundColor,'ld '+(CSS.supports('color','light-dark(#000,#fff)')?'sí':'no'),'v118'].join(' · ');}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(!b)return;const t=b.dataset.th;try{document.cookie='gktheme='+(t==='auto'?'; max-age=0':t+'; max-age=31536000')+'; path=/; SameSite=Lax';}catch(_){}try{t==='auto'?localStorage.removeItem('gk-theme'):localStorage.setItem('gk-theme',t);}catch(_){toast('Aviso: el espacio de este navegador está lleno');}
  if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;thUI();try{redraw();}catch(_){}try{miniSoon();}catch(_){}});
+function introInit(){const el=$('#intro');if(!el)return;if(/[?&](nohome|nointro)/.test(location.search)){el.classList.remove('on');return;}
+ const c=(typeof CLOUD!=='undefined'&&CLOUD&&CSESS.get())||null,n=(PROJ||[]).filter(p=>!p.del).length;
+ $('#introAcc').textContent=c?('Conectado como '+(c.email||'')+(n?' · '+n+' proyecto'+(n===1?'':'s'):'')):(n?n+' proyecto'+(n===1?'':'s')+' en este equipo':'');
+ el.scrollTop=0;}
+function introClose(then){const el=$('#intro');if(!el||!el.classList.contains('on'))return;el.classList.add('out');setTimeout(()=>{el.classList.remove('on','out');if(then)then();},430);}
+document.addEventListener('click',e=>{if(e.target.closest('[data-lgo]')){introClose();}else if(e.target.closest('[data-ldemo]')){introClose(()=>{const b=[...document.querySelectorAll('#home button')].find(x=>/proyecto de ejemplo/i.test(x.textContent));if(b)b.click();});}});
+document.addEventListener('keydown',e=>{const el=$('#intro');if(el&&el.classList.contains('on')&&(e.key==='Escape')){introClose();}});
 }
 </script>
 </body>
