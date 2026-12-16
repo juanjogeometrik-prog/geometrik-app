@@ -2,7 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Geometrik 3D"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#1d1d1b"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.json">
 <title>Geometrik · Estudio 3D</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%231e1d1b%22/%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23B8935A%22%20stroke-width%3D%225.5%22%20stroke-linecap%3D%22square%22%3E%3Cpath%20d%3D%22M48%2015H16v34h32V34H33%22/%3E%3Cpath%20d%3D%22M48%2015v7%22/%3E%3C/g%3E%3C/svg%3E">
 <meta name="claude:search" content="Estudio de diseño de Geometrik: programa de diseño de interiores y planos de vivienda en el navegador: cocinas, baños, salones y dormitorios. Se dibujan una o varias habitaciones con muros y tabiques, se colocan muebles de un catálogo en un plano acotado, se generan alzados de cada pared con cotas del mobiliario y se recorre en 3D con materiales. Incluye presupuesto e importación de catálogos de fabricantes. Parecido a Coohom, Planner 5D o un planificador de cocinas.">
@@ -51,6 +52,7 @@ header{height:54px;display:flex;align-items:center;gap:6px;padding:0 8px 0 14px;
   <button class="ib" id="undo" title="Deshacer"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
   <button class="ib" id="redo" title="Rehacer"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
   <button class="hb" id="hHome" title="Inicio: nuevo proyecto y proyectos recientes"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg><span>Inicio</span></button><button class="hb" id="hGal" title="Imágenes, panorámicas y vídeos del proyecto"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-8 8"/></svg><span>Imágenes</span></button><button class="hb" id="hPrint" title="Imprimir planos a escala"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg><span>Imprimir</span></button>
+ <button class="hb" id="hPres" title="Enseñar el proyecto al cliente: pantalla limpia con 3D, paseo, acabados e imágenes"><svg viewBox="0 0 24 24"><path d="M3 4h18v12H3z"/><path d="M8 20h8M12 16v4"/><path d="m10 8 4 2-4 2z"/></svg><span>Presentar</span></button>
  <button class="hb pri" id="hRender" title="Generar imagen fotorrealista"><svg viewBox="0 0 24 24"><path d="M3 7h3l2-3h8l2 3h3v13H3z"/><circle cx="12" cy="13" r="4"/></svg><span>Render</span></button>
  <button class="ib" id="menuBtn" title="Proyectos, plantillas, importar"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
 </header>
@@ -65,6 +67,16 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .float>button{border:0;background:none;border-radius:10px;font-size:12px;font-weight:700;padding:8px 10px;text-align:left;min-height:36px;white-space:nowrap}
 .float>button:hover{background:var(--soft)}
 #quick{left:50%;bottom:12px;transform:translateX(-50%);display:none}
+body.pres header,body.pres #rail,body.pres .side,body.pres #panelL,body.pres #panelR,body.pres aside,body.pres #steps,body.pres #quick,body.pres #cams,body.pres #planBar,body.pres #hint,body.pres #miniW,body.pres #gdBar{display:none!important}body.pres #walkPad{bottom:calc(84px + env(safe-area-inset-bottom))!important}
+#presBar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(29,29,27,.92);color:#fff;font:600 14px Jost,system-ui;backdrop-filter:blur(8px)}
+#presBar .prt{display:flex;flex-direction:column;min-width:140px}#presBar .prt span{font-weight:400;opacity:.75;font-size:12px}
+#presBar .prr{display:flex;gap:6px;overflow-x:auto;flex:1;min-width:200px;scrollbar-width:none}#presBar .pra{display:flex;gap:6px;flex-wrap:wrap}
+#presBar .pb{flex:none;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;border-radius:22px;padding:10px 16px;font:inherit;min-height:44px;cursor:pointer;white-space:nowrap}
+#presBar .pb.on{background:#fff;color:#1d1d1b}#presBar .pb.big{background:#A07C4A;border-color:#A07C4A}#presBar .pb.big.on{background:#fff;color:#1d1d1b;border-color:#fff}#presBar .pb.exit{border-color:rgba(255,255,255,.45);opacity:.85}
+#presFin{position:fixed;right:12px;top:12px;bottom:calc(96px + env(safe-area-inset-bottom));width:min(360px,46vw);z-index:59;overflow:auto;background:rgba(255,255,255,.96);border-radius:18px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.2);font:14px Jost,system-ui}
+#presFin h5{margin:12px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#7a776f}#presFin .pfh{display:flex;flex-direction:column}#presFin .pfh b{font-size:18px}
+#presFin .pms{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#presFin .pm{border:2px solid transparent;border-radius:12px;padding:3px;background:#f4f2ee;font:inherit;font-size:12px;cursor:pointer;display:flex;flex-direction:column;gap:2px;align-items:stretch}#presFin .pm canvas{width:100%;height:44px;border-radius:9px}#presFin .pm.on{border-color:#A07C4A}
+#presFin .pts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#presFin .pt{display:flex;align-items:center;gap:6px;border:1px solid #e3ded5;border-radius:20px;padding:5px 10px 5px 5px;background:#fff;font:inherit;font-size:13px;min-height:40px;cursor:pointer}#presFin .pt i{width:26px;height:26px;border-radius:50%;border:1px solid rgba(0,0,0,.15)}#presFin .pt.on{border-color:#A07C4A;font-weight:700}
 .cergrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:8px 0}.cercard{display:flex;flex-direction:column;gap:3px;text-align:left;border:1px solid var(--line,#e3ded5);border-radius:12px;padding:6px;background:var(--card,#fff);cursor:pointer;font:inherit}.cercard canvas{width:100%;height:64px;border-radius:8px}.cercard small{color:#7a776f;font-size:11px;line-height:1.25}.cercard.on{border-color:#A07C4A;box-shadow:0 0 0 2px rgba(160,124,74,.25)}.cerfam{border-top:1px solid var(--line,#e3ded5);padding:6px 0}.cerfam>summary{font-weight:700;cursor:pointer}.cercfg{border:1px solid #A07C4A;border-radius:14px;padding:10px;margin:8px 0;background:rgba(160,124,74,.06)}.cerbig{display:flex;gap:10px;align-items:center}.cerbig canvas{width:120px;height:64px;border-radius:8px;flex:none}.cert{display:flex;flex-wrap:wrap;gap:6px}.certn{display:flex;align-items:center;gap:6px;border:1px solid var(--line,#e3ded5);border-radius:20px;padding:4px 10px 4px 4px;background:var(--card,#fff);font:inherit;font-size:13px;cursor:pointer}.certn i{width:20px;height:20px;border-radius:50%;border:1px solid rgba(0,0,0,.15)}.certn.on{border-color:#A07C4A;font-weight:700}
 .wzs{border:1px solid var(--line,#e3ded5);border-radius:12px;padding:8px 10px;margin:8px 0}.wzh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.wzh .btn{margin-left:auto;padding:6px 10px}.wzr{border-top:1px dashed var(--line,#e3ded5);margin-top:8px;padding-top:6px}.wzr input[type=color]{width:100%;height:40px;padding:2px;border-radius:10px}
 .gdbar{position:absolute;left:50%;top:64px;transform:translateX(-50%);z-index:30;display:flex;gap:8px;align-items:center;background:#1d1d1b;color:#fff;border-radius:12px;padding:6px 8px 6px 14px;font:600 13px Jost,system-ui;box-shadow:0 6px 20px rgba(0,0,0,.18);white-space:nowrap}.gdbar .btn{padding:6px 12px;min-height:0;background:#fff;color:#1d1d1b;border:0}.gdbar .btn.pri{background:#A07C4A;color:#fff}
@@ -381,6 +393,7 @@ tr.tot td{font-weight:800;font-size:15px;border-bottom:0}
 <div id="menu"><div class="sheet"><div class="stitle">Ajustes</div>
   <div class="gproj"><h4>Proyectos</h4>
   <div class="row" style="align-items:end"><label class="f" style="grid-column:span 2">Proyecto abierto<input id="pName" maxlength="60"></label><button class="btn pri" data-m="pnew">Nuevo</button><button class="btn" data-m="home">Inicio</button><button class="btn" data-m="gal">Imágenes</button><button class="btn" data-m="mini">Vista 3D pequeña</button></div>
+  <div class="btns" style="margin-top:8px"><button class="btn" data-m="psend">Enviar este proyecto a otro equipo</button><label class="btn">Abrir proyecto recibido<input type="file" id="projIn" accept=".json,application/json" hidden></label></div><p class="note" style="margin:4px 0 0">Para pasar el proyecto del ordenador al iPad (y al revés) por AirDrop, correo o Drive.</p>
   <div id="pList" style="margin-top:8px"></div>
   <p class="note" id="syncNote"></p><p class="note">Datos del estudio, copia de seguridad, catálogos y cuenta están en <b>Inicio → ⚙ Ajustes</b>.</p></div>
   <div class="gset"><h4>Datos del estudio</h4><p class="note" style="margin:0 0 6px">Salen en el cajetín de los planos, los PDF y las hojas de fabricación.</p><div id="stuSet"></div>
@@ -2271,6 +2284,7 @@ $('#menu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(b.dataset.pd){const n=readProject(b.dataset.pd);if(!n)return;n.pid=newPid();n.imgs=[];n.name=(n.name||'Proyecto')+' (copia)';n.upd=Date.now();S=n;hist=[];hi=-1;sel=null;inval();UD=null;afterLoad();commit();renderProjects();$('#menu').classList.remove('on');toast('Copia creada y abierta');return;}
  if(b.dataset.px){const id=b.dataset.px;if(delArm!==id){delArm=id;renderProjects();return;}delArm=null;const t=Date.now();PROJ=PROJ.filter(p=>p.id!==id);saveIdx();try{localStorage.removeItem(PKEY(id));localStorage.removeItem(UKEY+'-'+id);IDB.del(udKey(id)).catch(()=>{});}catch(_){}cloudPut('p_'+id,{del:true,upd:t},100);
   if(id===S.pid){const nx=PROJ.find(p=>!p.del);if(nx)openProject(nx.id);else{blank();}}renderProjects();toast('Proyecto borrado');return;}
+ if(b.dataset.m==='psend'){$('#menu').classList.remove('on');projSend(S.pid);return;}
  if(b.dataset.m==='mini'){MINIOFF=!MINIOFF;try{localStorage.setItem('gk-mini',MINIOFF?'0':'1');}catch(_){}$('#menu').classList.remove('on');if(view!=='2d')setView('2d');miniSoon();toast(MINIOFF?'Vista 3D pequeña oculta':'Vista 3D pequeña activada');return;}
  if(b.dataset.m==='gal'){$('#menu').classList.remove('on');openGal(S.pid);return;}
  if(b.dataset.m==='home'){$('#menu').classList.remove('on');openHome();return;}
@@ -4521,6 +4535,60 @@ function cerClick(b){const r=CUR();if(b.dataset.cser){cerPick(b.dataset.cser);DO
  return false;}
 function cerChange(t){if(!t.dataset.cf||!CSEL)return false;CSEL[t.dataset.cf]=t.value;renderRoom();return true;}
 
+/* ===== Enviar un proyecto a otro equipo (Mac ⇄ iPad) y abrir el recibido ===== */
+async function projPack(pid){if(pid===S.pid)try{commit();}catch(e){}const P=readProject(pid);if(!P)throw new Error('No se encuentra el proyecto');const idb=[];
+ const keys=await IDB.tx('readonly',st=>st.getAllKeys());for(const k of keys){const s=String(k);if(s.includes(':'+pid+':')||s==='pt:'+pid||s===udKey(pid)){const v=await IDB.get(k);idb.push([s,await bkEnc(v)]);}}
+ let cli=null;try{cli=P.client?(cliOf(P.client)||null):null;}catch(e){}
+ return{app:'geometrik-estudio3d',kind:'proyecto',v:1,date:new Date().toISOString(),pid,name:P.name||'Proyecto',p:P,client:cli,idb};}
+async function projSend(pid){toast('Preparando el proyecto…');try{const pk=await projPack(pid),nm=('Proyecto '+pk.name).replace(/[^\p{L}\p{N} ._-]/gu,'').trim().slice(0,60)+' '+pk.date.slice(0,10)+'.json',blob=new Blob([JSON.stringify(pk)],{type:'application/json'}),file=new File([blob],nm,{type:'application/json'});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:pk.name});toast('Proyecto enviado');return;}catch(e){if(e&&e.name==='AbortError')return;}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nm;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);toast('Descargado «'+nm+'». Pásalo al otro equipo por AirDrop, correo o Drive');}catch(e){console.warn(e);toast('No se pudo preparar: '+e.message);}}
+async function projReceive(file){try{const j=JSON.parse(await file.text());if(!j||j.app!=='geometrik-estudio3d')return toast('Ese archivo no es de Geometrik · Estudio 3D');
+ if(j.kind!=='proyecto'){if(j.ls)return restoreAll(file);return toast('Archivo no reconocido');}
+ let pid=j.pid;const ex=PROJ.find(p=>p.id===pid&&!p.del);let asCopy=false;
+ if(ex){const a=new Date(ex.upd||0).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'}),b=new Date(j.p.upd||0).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'});
+  asCopy=!confirm('Ya tienes «'+ex.name+'» en este equipo (cambiado el '+a+').\nEl recibido es del '+b+'.\n\nAceptar: sustituirlo por el recibido.\nCancelar: guardarlo como copia aparte.');}
+ const P=migrate(j.p);if(asCopy){pid=newPid();P.name=(P.name||'Proyecto')+' (recibido)';}P.pid=pid;P.upd=Date.now();
+ for(const[k,v]of j.idb||[]){const k2=asCopy?k.split(j.pid).join(pid):k;try{await IDB.put(k2,await bkDec(v));}catch(e){}}
+ if(j.client&&j.client.id&&!CLI.some(c=>c.id===j.client.id)){CLI.push(j.client);try{localStorage.setItem(CLK,JSON.stringify(CLI));}catch(e){}}
+ lset(PKEY(pid),JSON.stringify(P));let m=PROJ.find(p=>p.id===pid);if(!m){m={id:pid};PROJ.unshift(m);}Object.assign(m,{name:P.name||'Proyecto',upd:P.upd,rooms:(P.rooms||[]).length,client:P.client||null,imgs:(P.imgs||[]).length});delete m.del;saveIdx();
+ openProject(pid);try{$('#home').classList.remove('on');}catch(e){}toast('Proyecto «'+(P.name||'Proyecto')+'» abierto');}catch(e){console.warn(e);toast('No se pudo abrir: '+e.message);}}
+document.addEventListener('change',e=>{if((e.target.id==='projIn'||e.target.id==='projIn2')&&e.target.files[0]){projReceive(e.target.files[0]);e.target.value='';}});
+
+/* ===== Modo presentación para enseñar el proyecto al cliente (tablet) ===== */
+let PRES=null;
+function presOn(){if(!S||!S.rooms.length)return toast('Abre primero un proyecto con estancias');PRES={room:null,fin:false,panel:null};document.body.classList.add('pres');try{$('#home').classList.remove('on');}catch(e){}sel=null;roomSel=false;WSEL=null;MSEL=null;try{$('#quick').style.display='none';}catch(e){}
+ if(view!=='3d')setView('3d');setTimeout(()=>{try{onResize&&onResize();}catch(e){}window.dispatchEvent(new Event('resize'));setCam('iso');},60);presUI();try{document.documentElement.requestFullscreen&&!document.fullscreenElement&&document.documentElement.requestFullscreen().catch(()=>{});}catch(e){}}
+function presOff(){PRES=null;document.body.classList.remove('pres');const b=$('#presBar');if(b)b.remove();const p=$('#presFin');if(p)p.remove();try{if(NAV.walk)walkOff(true);}catch(e){}try{document.fullscreenElement&&document.exitFullscreen();}catch(e){}setTimeout(()=>window.dispatchEvent(new Event('resize')),60);renderRoom();renderProps();}
+function presUI(){let b=$('#presBar');if(!b){b=document.createElement('div');b.id='presBar';document.body.appendChild(b);b.addEventListener('click',presClick);}
+ const rooms=S.rooms.filter(r=>!r.grp||r.grp===r.id||!S.rooms.some(q=>q.id===r.grp)),R=PRES.room?RM(PRES.room):null;
+ b.innerHTML=`<div class="prt"><b>${esc(S.name||'Proyecto')}</b><span>${R?esc(gName(R)):'Toda la vivienda'}</span></div>
+ <div class="prr"><button class="pb${!PRES.room?' on':''}" data-pr="all">Vivienda</button>${rooms.map(r=>`<button class="pb${PRES.room===r.id?' on':''}" data-pr="r${r.id}">${esc(gName(r))}</button>`).join('')}</div>
+ <div class="pra"><button class="pb big" data-pr="walk">${NAV.walk?'Salir del paseo':'Paseo'}</button><button class="pb big" data-pr="view">${view==='3d'?'Plano':'3D'}</button><button class="pb big${PRES.fin?' on':''}" data-pr="fin">Acabados</button><button class="pb big" data-pr="imgs">Imágenes</button><button class="pb" data-pr="undo" title="Deshacer">↶</button><button class="pb exit" data-pr="exit">Salir</button></div>`;
+ presFin();}
+function presClick(e){const b=e.target.closest('[data-pr]');if(!b)return;const a=b.dataset.pr;
+ if(a==='exit'){presOff();return;}if(a==='undo'){$('#undo').click();setTimeout(presUI,80);return;}
+ if(a==='all'){PRES.room=null;if(NAV.walk)walkOff(true);if(view!=='3d')setView('3d');setCam('iso');try{focusLbl(null);}catch(e){}presUI();return;}
+ if(a[0]==='r'){const id=+a.slice(1);PRES.room=id;S.cur=id;if(view!=='3d')setView('3d');if(NAV.walk)walkOn(id);else focusRoom(id);presUI();return;}
+ if(a==='walk'){if(view!=='3d')setView('3d');if(NAV.walk)walkOff(true);else walkOn(PRES.room||(S.rooms[0]&&S.rooms[0].id));presUI();return;}
+ if(a==='view'){setView(view==='3d'?'2d':'3d');setTimeout(()=>{window.dispatchEvent(new Event('resize'));presUI();},60);return;}
+ if(a==='fin'){PRES.fin=!PRES.fin;presUI();return;}
+ if(a==='imgs'){openGal(S.pid);return;}}
+const PFL=['madera','porcelanico','marmol','hormigon','vinilico','hidraulico'],PWL=['pintura','ceramica','azulejo','micro','papel'];
+function presTones(kind,isWall){if(isWall&&kind==='pintura')return PAINTF().slice(0,18);const t=TONES[kind];return(t&&t.length)?t:[[(isWall?WALLS:FLOORS)[kind][0],(isWall?WALLS:FLOORS)[kind][1]]];}
+function presFin(){let p=$('#presFin');if(!PRES||!PRES.fin){if(p)p.remove();return;}if(!p){p=document.createElement('div');p.id='presFin';document.body.appendChild(p);p.addEventListener('click',presFinClick);}
+ const r=RM(PRES.room)||CUR()||S.rooms[0];if(!r){p.innerHTML='';return;}PRES.room=r.id;
+ const mats=(L,cur,isW)=>{const keys=[...(isCer(cur)?[cur]:[]),...L];return keys.map(k=>`<button class="pm${k===cur?' on':''}" data-pf="${isW?'w':'f'}|m|${k}"><canvas data-tex="${k}|${(isW?WALLS:FLOORS)[k][1]}"></canvas><span>${esc((isW?WALLS:FLOORS)[k][0].replace(/ · .*/,''))}</span></button>`).join('');};
+ const tones=(kind,cur,isW)=>presTones(kind,isW).map(([n,c])=>`<button class="pt${String(cur).toLowerCase()===String(c).toLowerCase()?' on':''}" data-pf="${isW?'w':'f'}|c|${c}|${esc(n)}" title="${esc(n)}"><i style="background:${c}"></i><span>${esc(n)}</span></button>`).join('');
+ p.innerHTML=`<div class="pfh"><b>${esc(gName(r))}</b><span class="note">Toca para cambiar; se ve al momento en 3D.</span></div>
+ <h5>Suelo</h5><div class="pms">${mats(PFL,r.floor,false)}</div><div class="pts">${tones(r.floor,r.fc,false)}</div>
+ <h5>Paredes</h5><div class="pms">${mats(PWL,r.wall,true)}</div><div class="pts">${tones(r.wall,r.wc,true)}</div>`;
+ $$('#presFin canvas[data-tex]').forEach(c=>{const[k,col]=c.dataset.tex.split('|');c.width=96;c.height=56;const g=c.getContext('2d');if(isCer(k)){const T=texCanvas(k,col);g.drawImage(T,0,0,T.width*.6,T.width*.35,0,0,96,56);}else g.drawImage(texLite(k,col),0,0,256,150,0,0,96,56);});}
+function presFinClick(e){const b=e.target.closest('[data-pf]');if(!b)return;const r=RM(PRES.room);if(!r)return;const[w,t,v,n]=b.dataset.pf.split('|'),W=w==='w';
+ if(t==='m'){if(W){r.wall=v;r.wc=WALLS[v][1];delete r.wcn;}else{r.floor=v;r.fc=FLOORS[v][1];delete r.fcn;delete r.fpat;}}
+ else{if(W){r.wc=v;r.wcn=n;}else{r.fc=v;r.fcn=n;}}
+ rebuildAll();commit();presFin();}
+
 /* ---------- Selección de paredes ---------- */
 let WSEL=null;
 // Arrastrar una pared: mueve la pared y redimensiona las estancias que la comparten (a ambos lados, en toda su línea)
@@ -4681,10 +4749,10 @@ function projThumb(cv,P){const g=cv.getContext('2d'),W=cv.width,H=cv.height;g.cl
  for(const r of R){const b=rb(r);g.fillStyle=r.fc||'#c9b08f';g.fillRect(ox+b.x0*k,oz+b.z0*k,(b.x1-b.x0)*k,(b.z1-b.z0)*k);}}
 const ini=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
 function projCard(p){return`<div class="hp${p.id===S.pid?' cur':''}"><canvas width="320" height="190" data-th="${esc(p.id)}"></canvas><div class="hpi"><b title="${esc(p.name||'Proyecto')}">${esc(p.name||'Proyecto')}</b><small>${relT(p.upd)} · ${p.rooms||0} estancia${p.rooms===1?'':'s'}${p.imgs?' · '+p.imgs+(p.imgs===1?' imagen':' imágenes'):''}${!HOMEC&&cliOf(p.client)?' · '+esc(cliOf(p.client).name):''}${p.id===S.pid?' · abierto':''}</small></div>
- <div class="hpb">${HOMEMORE===p.id?(HMOVE===p.id?`<select data-hmv="${esc(p.id)}" aria-label="Mover a cliente"><option value="">Elige cliente…</option>${CLI.filter(c=>!c.del).sort((a,b)=>a.name.localeCompare(b.name,'es')).map(c=>`<option value="${esc(c.id)}"${p.client===c.id?' disabled':''}>${esc(c.name)}</option>`).join('')}<option value="-">Sin asignar</option></select><button class="btn" data-hm="">✕</button>`:`<button class="btn" data-hd="${esc(p.id)}">Duplicar</button><button class="btn" data-hmov="${esc(p.id)}">Mover</button><button class="btn warn" data-hx="${esc(p.id)}">${delArm===p.id?'¿Seguro?':'Borrar'}</button><button class="btn" data-hm="">✕</button>`):`<button class="btn pri" data-ho="${esc(p.id)}">Abrir</button><button class="btn" data-hg="${esc(p.id)}" title="Imágenes del proyecto" aria-label="Imágenes del proyecto">🖼${p.imgs?' '+p.imgs:''}</button><button class="btn" data-hm="${esc(p.id)}" aria-label="Más opciones">⋯</button>`}</div></div>`;}
+ <div class="hpb">${HOMEMORE===p.id?(HMOVE===p.id?`<select data-hmv="${esc(p.id)}" aria-label="Mover a cliente"><option value="">Elige cliente…</option>${CLI.filter(c=>!c.del).sort((a,b)=>a.name.localeCompare(b.name,'es')).map(c=>`<option value="${esc(c.id)}"${p.client===c.id?' disabled':''}>${esc(c.name)}</option>`).join('')}<option value="-">Sin asignar</option></select><button class="btn" data-hm="">✕</button>`:`<button class="btn" data-hsend="${esc(p.id)}">Enviar</button><button class="btn" data-hd="${esc(p.id)}">Duplicar</button><button class="btn" data-hmov="${esc(p.id)}">Mover</button><button class="btn warn" data-hx="${esc(p.id)}">${delArm===p.id?'¿Seguro?':'Borrar'}</button><button class="btn" data-hm="">✕</button>`):`<button class="btn pri" data-ho="${esc(p.id)}">Abrir</button><button class="btn" data-hg="${esc(p.id)}" title="Imágenes del proyecto" aria-label="Imágenes del proyecto">🖼${p.imgs?' '+p.imgs:''}</button><button class="btn" data-hm="${esc(p.id)}" aria-label="Más opciones">⋯</button>`}</div></div>`;}
 function recCard(p){const c=cliOf(p.client),more=HOMEMORE===p.id;return`<div class="hr${p.id===S.pid?' cur':''}"><button class="hrt" data-ho="${esc(p.id)}" title="Abrir ${esc(p.name||'Proyecto')}"><canvas width="320" height="190" data-th="${esc(p.id)}"></canvas></button>
  <div class="hrb"><button class="hrn" data-ho="${esc(p.id)}"><b>${esc(p.name||'Proyecto')}</b><small>${c?esc(c.name)+' · ':''}${relT(p.upd)}${p.id===S.pid?' · abierto':''}</small></button><button class="hri" data-hg="${esc(p.id)}" title="Imágenes" aria-label="Imágenes">🖼${p.imgs?'<i>'+p.imgs+'</i>':''}</button><button class="hri" data-hm="${more?'':esc(p.id)}" aria-label="Más opciones">⋯</button></div>
- ${more?`<div class="hpb">${HMOVE===p.id?`<select data-hmv="${esc(p.id)}" aria-label="Mover a cliente"><option value="">Mover a…</option>${CLI.filter(c=>!c.del).sort((a,b)=>a.name.localeCompare(b.name,'es')).map(c=>`<option value="${esc(c.id)}"${p.client===c.id?' disabled':''}>${esc(c.name)}</option>`).join('')}<option value="-">Sin asignar</option></select>`:`<button class="btn" data-hd="${esc(p.id)}">Duplicar</button><button class="btn" data-hmov="${esc(p.id)}">Mover</button><button class="btn warn" data-hx="${esc(p.id)}">${delArm===p.id?'¿Seguro?':'Borrar'}</button>`}</div>`:''}</div>`;}
+ ${more?`<div class="hpb">${HMOVE===p.id?`<select data-hmv="${esc(p.id)}" aria-label="Mover a cliente"><option value="">Mover a…</option>${CLI.filter(c=>!c.del).sort((a,b)=>a.name.localeCompare(b.name,'es')).map(c=>`<option value="${esc(c.id)}"${p.client===c.id?' disabled':''}>${esc(c.name)}</option>`).join('')}<option value="-">Sin asignar</option></select>`:`<button class="btn" data-hsend="${esc(p.id)}">Enviar</button><button class="btn" data-hd="${esc(p.id)}">Duplicar</button><button class="btn" data-hmov="${esc(p.id)}">Mover</button><button class="btn warn" data-hx="${esc(p.id)}">${delArm===p.id?'¿Seguro?':'Borrar'}</button>`}</div>`:''}</div>`;}
 function createCards(c){return`<div class="hcards">
   <button class="hcard pri" data-h="imp"><span class="hico">⇪</span><b>Subir plano de planta <em>Preferido</em></b><small>PDF, imagen, DXF o DWG. Ajustas la escala y las estancias se detectan solas.</small></button>
   <div class="hcard"><span class="hico">✎</span><b>Nuevo proyecto</b><small>Planta vacía para dibujar las estancias a tu manera.</small><div class="hbtns"><button class="btn pri" data-h="poly">Trazar paredes</button><button class="btn" data-h="rect">Rectángulo, L o T</button></div></div></div>`;}
@@ -4711,7 +4779,7 @@ function renderHome(){const box=$('#homeIn');
    ${!q&&un.length?`<button class="hcli un" data-hc="-"><span class="hav">–</span><b>Sin asignar</b><small>${un.length} proyecto${un.length===1?'':'s'}</small></button>`:''}</div>${!all.length&&!un.length?'<p class="note">Aún no hay proyectos. Cada cliente tiene su carpeta, que se crea al empezar un proyecto nuevo.</p>':''}${q&&!L.length?'<p class="note">Ningún cliente coincide con la búsqueda.</p>':''}</section>`;}
   else box.innerHTML=`<div class="h3t"><button class="htile" data-h="plist"><span class="hti">${IC.f}</span><b>Proyectos</b><small>${all.length} cliente${all.length===1?'':'s'} · ${np} proyecto${np===1?'':'s'}</small></button>
    <button class="htile" data-h="imp"><span class="hti">${IC.u}</span><b>Subir plano de planta</b><small>PDF, imagen, DXF o DWG. Las estancias se detectan solas.</small></button>
-   <button class="htile" data-h="poly"><span class="hti">${IC.n}</span><b>Nuevo proyecto</b><small>Planta vacía para dibujar las estancias a tu manera.</small></button></div>
+   <button class="htile" data-h="poly"><span class="hti">${IC.n}</span><b>Nuevo proyecto</b><small>Planta vacía para dibujar las estancias a tu manera.</small></button></div><p class="note" style="margin:12px 0 0;text-align:center"><label class="lnk" style="cursor:pointer">📥 Abrir un proyecto recibido de otro equipo<input type="file" id="projIn2" accept=".json,application/json" hidden></label></p>
   ${rec.length?`<section><h2>Últimos proyectos trabajados</h2><div class="hgrid h4">${rec.map(recCard).join('')}</div></section>`:''}
   <p class="note hfoot">¿Quieres ver cómo funciona? <button class="lnk" data-h="tpl">Abrir un proyecto de ejemplo</button></p>`;
   const qi=$('#hQ');if(qi){qi.oninput=()=>{HQ=qi.value;const pos=qi.selectionStart;renderHome();const n=$('#hQ');if(n){n.focus();try{n.setSelectionRange(pos,pos);}catch(_){}}};}}
@@ -4747,10 +4815,11 @@ $('#home').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(d.hg){openGal(d.hg);return;}
  if(d.hm!==undefined){HOMEMORE=d.hm||null;HMOVE=null;delArm=null;renderHome();return;}
  if(d.hmov){HMOVE=d.hmov;renderHome();return;}
+ if(d.hsend){projSend(d.hsend);return;}
  if(d.hd){const n=readProject(d.hd);if(!n)return;n.pid=newPid();n.name=(n.name||'Proyecto')+' (copia)';n.upd=Date.now();S=n;hist=[];hi=-1;sel=null;inval();UD=null;afterLoad();commit();HOMEMORE=null;renderHome();toast('Copia creada');return;}
  if(d.hx){const id=d.hx;if(delArm!==id){delArm=id;renderHome();return;}delArm=null;try{const ims=imgsOf(id).map(m=>m.id);if(ims.length)delImgs(id,ims);}catch(_){}PROJ=PROJ.filter(p=>p.id!==id);saveIdx();try{localStorage.removeItem(PKEY(id));localStorage.removeItem(UKEY+'-'+id);IDB.del(udKey(id)).catch(()=>{});}catch(_){}cloudPut('p_'+id,{del:true,upd:Date.now()},100);
   if(id===S.pid){const nx=PROJ.find(p=>!p.del);if(nx)openProject(nx.id);else newEmpty();}HOMEMORE=null;renderHome();toast('Proyecto borrado');return;}});
-$('#brandLogo').closest('.brand').addEventListener('click',()=>openHome());$('#hGal').addEventListener('click',()=>openGal(S.pid));$('#hHome').addEventListener('click',()=>openHome());
+$('#brandLogo').closest('.brand').addEventListener('click',()=>openHome());$('#hGal').addEventListener('click',()=>openGal(S.pid));$('#hPres').addEventListener('click',()=>presOn());document.addEventListener('keydown',e=>{if(PRES&&e.key==='Escape'&&!document.fullscreenElement)presOff();});$('#hHome').addEventListener('click',()=>openHome());
 function welcomeUI(){const w=$('#welcome');if(!w||!S)return;w.style.display='none';}
 $('#welcome').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.w;
  if(a==='imp')$('#planIn').click();else if(a==='tpl')$('#menuBtn').click();
