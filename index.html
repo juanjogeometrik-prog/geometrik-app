@@ -4467,34 +4467,48 @@ const CERCAT=[
  {fam:'Barro y rústico',s:[
   {id:'bcoc',n:'Barro cocido',look:'barro',use:'Suelo',f:['20x20','20x30','33x33'],fin:['mate'],t:[['Natural','#c98d63'],['Cotto','#b46f4a'],['Antiguo','#9f6a4c']]}]}];
 const CERS={};CERCAT.forEach(F=>F.s.forEach(x=>CERS[x.id]=x));
-const CFIN={mate:'mate',brillo:'brillo',relieve:'relieve'},CLAY={h:'Horizontal',v:'Vertical',ht:'Horizontal trabada',vt:'Vertical trabada'};
+const CFIN={mate:'mate',brillo:'brillo',relieve:'relieve'},CLAY={h:'Horizontal',v:'Vertical',ht:'Horizontal trabada 1/2',vt:'Vertical trabada 1/2',h3:'Horizontal trabada 1/3',v3:'Vertical trabada 1/3',sp:'Espiga',sp45:'Espiga a 45°'},CLAYQ={h:'Recta',ht:'Trabada 1/2',h3:'Trabada 1/3',d45:'Diagonal a 45°',dam:'Damero (dos tonos)'};
 function cerKey(sid,f,fin,lay){return['c',sid,String(f).replace('.','p'),fin,lay||'h'].join('_');}
-function cerParse(k){const m=/^c_([a-z]+)_([0-9p]+)x([0-9p]+)_([a-z]+)_([a-z]+)$/.exec(String(k));if(!m||!CERS[m[1]])return null;return{s:CERS[m[1]],fw:parseFloat(m[2].replace('p','.')),fh:parseFloat(m[3].replace('p','.')),fin:m[4],lay:m[5],f:m[2].replace('p','.')+'x'+m[3].replace('p','.')};}
+function cerParse(k){const m=/^c_([a-z]+)_([0-9p]+)x([0-9p]+)_([a-z]+)_([a-z0-9]+)$/.exec(String(k));if(!m||!CERS[m[1]])return null;return{s:CERS[m[1]],fw:parseFloat(m[2].replace('p','.')),fh:parseFloat(m[3].replace('p','.')),fin:m[4],lay:m[5],f:m[2].replace('p','.')+'x'+m[3].replace('p','.')};}
 const isCer=k=>String(k).startsWith('c_');
-function cerName(k){const p=cerParse(k);if(!p)return'Cerámica';const sq=p.fw===p.fh;return`${p.s.n} ${String(p.fw).replace('.',',')}×${String(p.fh).replace('.',',')} ${p.fin}${sq?(p.lay==='ht'?' · trabada':''):' · '+CLAY[p.lay].toLowerCase()}`;}
+function cerName(k){const p=cerParse(k);if(!p)return'Cerámica';const sq=p.fw===p.fh,l=sq?CLAYQ[p.lay]:CLAY[p.lay];return`${p.s.n} ${String(p.fw).replace('.',',')}×${String(p.fh).replace('.',',')} ${p.fin}${sq&&p.lay==='h'?'':' · '+String(l||'').toLowerCase()}`;}
 function cerPrice(k){const p=cerParse(k);if(!p)return 35;const big=Math.max(p.fw,p.fh);return Math.round((p.s.look==='marmol'?42:p.s.look==='madera'?36:30)+(big>=100?14:big>=60?8:big<=20?6:0)+(p.fin==='relieve'?3:0));}
-function cerT(a,b){let best=120,be=1e9;for(let T=90;T<=260;T++){const e=Math.abs(T/a-Math.round(T/a))/(T/a)+Math.abs(T/b-Math.round(T/b))/(T/b)+(Math.round(T/a)>48||Math.round(T/b)>48?1:0);if(e<be-1e-9){be=e;best=T;}}return best;}
-function cerTile(k){const p=cerParse(k);if(!p)return 1;return cerT(p.fw,p.fh)/100;}
+function cerT(a,b,k=1){let best=120,be=1e9;for(let T=90;T<=260;T++){const na=Math.max(1,Math.round(T/a)),nb=Math.max(k,Math.round(T/b/k)*k),e=Math.abs(T/a-na)/(T/a)+Math.abs(T/b-nb)/(T/b)+(na>48||nb>48?1:0);if(e<be-1e-9){be=e;best=T;}}return best;}
+function cerGeo(p){const L=Math.max(p.fw,p.fh),Sx=Math.min(p.fw,p.fh),sq=p.fw===p.fh,lay=p.lay;
+ if(!sq&&(lay==='sp'||lay==='sp45')){const n=Math.max(2,Math.round(L/Sx)),base=lay==='sp'?2*n*Sx:Math.SQRT2*n*Sx,m=Math.max(1,Math.ceil(80/base));return{T:base*m,k:lay,n,m};}
+ if(sq&&lay==='d45'){const base=Math.SQRT2*Sx,m=Math.max(1,Math.round(120/base));return{T:base*m,k:'d45',m};}
+ if(sq&&lay==='dam'){const base=2*Sx,m=Math.max(1,Math.round(120/base));return{T:base*m,k:'dam',m};}
+ const vert=!sq&&lay[0]==='v',frac=/t$/.test(lay)?.5:/3$/.test(lay)?1/3:0,kk=frac===.5?2:frac?3:1,a=vert?L:(sq?Sx:L),b=Sx,T=cerT(a,b,kk);
+ return{T,k:'rows',vert,frac,na:Math.max(1,Math.round(T/a)),nb:Math.max(kk,Math.round(T/b/kk)*kk)};}
+function cerTile(k){const p=cerParse(k);if(!p)return 1;return cerGeo(p).T/100;}
 // el resto de la app consulta FLOORS/WALLS/TILE/TONES por clave: las claves de cerámica se resuelven aquí
 [FLOORS,WALLS].forEach(()=>{});
-function texCer(k,col){const p=cerParse(k);if(!p)return null;const N=TXN,L=p.s.look,seed=(k.length*7+L.length*13)%97;
- let st=L==='marmol'?texMarble(col,seed):L==='madera'?texVeneer(col,seed):texStone(col,seed,L==='piedra'||L==='barro',L==='liso'?.12:L==='cemento'?.55:L==='pizarra'?1:.8);
- if(!st._h){const h=document.createElement('canvas');h.width=h.height=N;const hx=h.getContext('2d');hx.fillStyle='#909090';hx.fillRect(0,0,N,N);st._h=h;}
- const g=st.getContext('2d'),hg=st._h.getContext('2d'),T=cerT(p.fw,p.fh),vert=p.lay==='v'||p.lay==='vt',long=Math.max(p.fw,p.fh),short=Math.min(p.fw,p.fh),w=vert?short:long,h=vert?long:short,nx=Math.max(1,Math.round(T/w)),ny=Math.max(1,Math.round(T/h)),tw=N/nx,th=N/ny,R=rnd(seed+3),gw=Math.max(1.2,N*.25/T),info=hsl(hexRgb(col)),gc=info.l<.35?mix(col,'#ffffff',.18):mix(col,'#000000',.2),tr=p.lay==='ht'||p.lay==='vt';
- const cells=[];if(!vert||p.fw===p.fh){for(let r=0;r<ny;r++)for(let i=-1;i<=nx;i++)cells.push([i*tw+(tr&&r%2?tw*.5:0),r*th]);}else{for(let i=0;i<nx;i++)for(let r=-1;r<=ny;r++)cells.push([i*tw,r*th+(tr&&i%2?th*.5:0)]);}
- for(const[x,y]of cells){g.fillStyle=R()>.5?'#ffffff':'#000000';g.globalAlpha=R()*(L==='liso'?.035:.05);g.fillRect(x,y,tw,th);if(p.fin==='brillo'){g.globalAlpha=.16;const lg=g.createLinearGradient(x,y,x+tw*.6,y+th);lg.addColorStop(0,'#ffffff');lg.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=lg;g.fillRect(x+gw,y+gw,tw-2*gw,th-2*gw);}
-  if(p.fin==='relieve'){hg.globalAlpha=.5;for(let q=0;q<6;q++){hg.fillStyle=R()>.5?'#b0b0b0':'#707070';hg.fillRect(x+R()*tw,y+R()*th,tw*(.1+R()*.3),th*(.04+R()*.1));}hg.globalAlpha=1;}g.globalAlpha=1;}
- g.fillStyle=gc;hg.fillStyle='#000';const line=(x,y,W,H)=>{g.fillRect(x,y,W,H);hg.fillRect(x-gw*.5,y-gw*.5,W+gw,H+gw);};
- if(!vert||p.fw===p.fh){for(let r=0;r<=ny;r++)line(0,r*th-gw/2,N,gw);for(const[x,y]of cells)line(x-gw/2,y,gw,th);}
- else{for(let i=0;i<=nx;i++)line(i*tw-gw/2,0,gw,N);for(const[x,y]of cells)line(x,y-gw/2,tw,gw);}
- return st;}
+function cerBase(L,col,seed){let st=L==='marmol'?texMarble(col,seed):L==='madera'?texVeneer(col,seed):texStone(col,seed,L==='piedra'||L==='barro',L==='liso'?.12:L==='cemento'?.55:L==='pizarra'?1:.8);return st;}
+function texCer(k,col){const p=cerParse(k);if(!p)return null;const N=TXN,L=p.s.look,seed=(k.length*7+L.length*13)%97,G=cerGeo(p);
+ const B=cerBase(L,col,seed),bd=B.getContext('2d').getImageData(0,0,N,N).data;let bd2=null;
+ if(G.k==='dam'){const info=hsl(hexRgb(col));let c2=p.s.t.map(t=>t[1]).sort((x,y)=>Math.abs(hsl(hexRgb(y)).l-info.l)-Math.abs(hsl(hexRgb(x)).l-info.l))[0];if(!c2||Math.abs(hsl(hexRgb(c2)).l-info.l)<.25)c2=info.l>.5?mix(col,'#1d1d1f',.7):mix(col,'#ffffff',.75);bd2=cerBase(L,c2,seed+5).getContext('2d').getImageData(0,0,N,N).data;}
+ const out=document.createElement('canvas');out.width=out.height=N;const og=out.getContext('2d'),O=og.createImageData(N,N),hc=document.createElement('canvas');hc.width=hc.height=N;const hx=hc.getContext('2d'),HI=hx.createImageData(N,N);
+ const pxcm=N/G.T,gw=Math.max(1.1,.22*pxcm),info=hsl(hexRgb(col)),gc=hexRgb(info.l<.35?mix(col,'#ffffff',.2):mix(col,'#000000',.2)),var_=L==='liso'?.03:L==='madera'?.14:.08,rel=p.fin==='relieve',gl=p.fin==='brillo',SQ=Math.SQRT2;
+ const hsh=i=>{let x=Math.imul((i|0)^0x9e3779b9,0x85ebca6b);x^=x>>>13;x=Math.imul(x,0xc2b2ae35);x^=x>>>16;return(x>>>0)/4294967296;};
+ let cell;
+ if(G.k==='rows'){const tw=N/G.na,th=N/G.nb;cell=(x,y)=>{const X=G.vert?y:x,Y=G.vert?x:y,r=Math.floor(Y/th),off=((r*G.frac)%1)*tw;let c=Math.floor((X-off)/tw);const lx=X-off-c*tw,ly=Y-r*th;c=((c%G.na)+G.na)%G.na;return{id:r*1009+c,la:lx,lb:ly,ed:Math.min(lx,tw-lx,ly,th-ly),tl:tw,ts:th};};}
+ else if(G.k==='sp'||G.k==='sp45'){const n=G.n,pw=G.k==='sp'?N/(2*n*G.m):N/(SQ*n*G.m);cell=(x,y)=>{let u,v;if(G.k==='sp'){u=x/pw;v=y/pw;}else{u=(x+y)/SQ/pw;v=(y-x)/SQ/pw;}const q=hbPlank(u,v,n),la=q.a*pw,lb=q.b*pw;return{id:q.id,la,lb,ed:Math.min(la,n*pw-la,lb,pw-lb),tl:n*pw,ts:pw};};}
+ else if(G.k==='d45'){const pw=N/(SQ*G.m);cell=(x,y)=>{const u=(x+y)/SQ/pw,v=(y-x)/SQ/pw,i=Math.floor(u),j=Math.floor(v),la=(u-i)*pw,lb=(v-j)*pw;return{id:i*7919+j*31,la,lb,ed:Math.min(la,pw-la,lb,pw-lb),tl:pw,ts:pw};};}
+ else{const pw=N/(2*G.m);cell=(x,y)=>{const i=Math.floor(x/pw),j=Math.floor(y/pw),la=x-i*pw,lb=y-j*pw;return{id:i*7919+j*31,la,lb,ed:Math.min(la,pw-la,lb,pw-lb),tl:pw,ts:pw,alt:(i+j)%2};};}
+ const D=O.data,H=HI.data;
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const q=cell(x+.5,y+.5),o=(y*N+x)*4;H[o+3]=D[o+3]=255;
+  if(q.ed<gw/2){D[o]=gc[0];D[o+1]=gc[1];D[o+2]=gc[2];H[o]=H[o+1]=H[o+2]=0;continue;}
+  const h1=hsh(q.id),h2=hsh(q.id+77),sx=((Math.floor(h1*N+q.la)%N)+N)%N,sy=((Math.floor(h2*N+q.lb)%N)+N)%N,j=(sy*N+sx)*4,src=(bd2&&q.alt)?bd2:bd,f=1+var_*(hsh(q.id+13)-.5)*2,e2=q.ed<gw*1.4?.93:1,gg=gl?1+.06*(1-q.lb/q.ts)*(1-q.la/q.tl):1;
+  D[o]=Math.min(255,src[j]*f*e2*gg);D[o+1]=Math.min(255,src[j+1]*f*e2*gg);D[o+2]=Math.min(255,src[j+2]*f*e2*gg);
+  const hv=rel?120+((src[j]+src[j+1])/2-128)*.9+30*Math.sin(q.la*.09+h1*6):150;H[o]=H[o+1]=H[o+2]=Math.max(30,Math.min(255,hv));}
+ og.putImageData(O,0,0);hx.putImageData(HI,0,0);out._h=hc;return out;}
 let CSEL=null;
 function cerPick(sid){const s=CERS[sid];if(!s)return;const f=s.f[Math.min(s.f.length-1,Math.floor(s.f.length/2))];CSEL={sid,f,fin:s.fin[0],ti:0,lay:'h'};}
-function cerSelKey(){if(!CSEL)return null;const s=CERS[CSEL.sid],[a,b]=CSEL.f.split('x').map(Number);return cerKey(CSEL.sid,a+'x'+b,CSEL.fin,a===b&&(CSEL.lay==='v'||CSEL.lay==='vt')?'h':CSEL.lay).replace(/_(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)_/,(m,x,y)=>'_'+String(x).replace('.','p')+'x'+String(y).replace('.','p')+'_');}
+function cerSelKey(){if(!CSEL)return null;const s=CERS[CSEL.sid],[a,b]=CSEL.f.split('x').map(Number);const ok=a===b?CLAYQ:CLAY;return cerKey(CSEL.sid,a+'x'+b,CSEL.fin,ok[CSEL.lay]?CSEL.lay:'h').replace(/_(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)_/,(m,x,y)=>'_'+String(x).replace('.','p')+'x'+String(y).replace('.','p')+'_');}
 function cerPanel(){const r=CUR();let cfg='';if(CSEL){const s=CERS[CSEL.sid],k=cerSelKey(),t=s.t[CSEL.ti]||s.t[0],[a,b]=CSEL.f.split('x').map(Number);
   cfg=`<div class="cercfg"><div class="cerbig"><canvas data-tex="${k}|${t[1]}" class="cerprev"></canvas><div><b>${esc(s.n)}</b><p class="note" style="margin:2px 0">${esc(s.use)} · ${esc(cerName(k).replace(s.n+' ',''))}</p></div></div>
   <div class="row"><label class="f">Formato (cm)<select data-cf="f">${s.f.map(f=>`<option value="${f}"${f===CSEL.f?' selected':''}>${f.replace('x','×').replace('.',',')}</option>`).join('')}</select></label><label class="f">Acabado<select data-cf="fin">${s.fin.map(f=>`<option value="${f}"${f===CSEL.fin?' selected':''}>${CFIN[f]}</option>`).join('')}</select></label></div>
-  ${a!==b?`<label class="f">Colocación<select data-cf="lay">${Object.entries(CLAY).map(([q,v])=>`<option value="${q}"${q===CSEL.lay?' selected':''}>${v}</option>`).join('')}</select></label>`:`<label class="f">Colocación<select data-cf="lay"><option value="h"${CSEL.lay!=='ht'?' selected':''}>Recta</option><option value="ht"${CSEL.lay==='ht'?' selected':''}>Trabada</option></select></label>`}
+  <label class="f">Colocación<select data-cf="lay">${Object.entries(a!==b?CLAY:CLAYQ).map(([q,v])=>`<option value="${q}"${q===CSEL.lay?' selected':''}>${v}</option>`).join('')}</select></label>${CSEL.lay==='dam'?'<p class="note">El damero alterna este tono con el más contrastado de la serie.</p>':''}
   <p class="note">Tono</p><div class="cert">${s.t.map(([n,c],i)=>`<button class="certn${i===CSEL.ti?' on':''}" data-ct="${i}"><i style="background:${c}"></i>${esc(n)}</button>`).join('')}</div>
   <div class="btns">${r?`<button class="btn pri" data-capply="floor">Poner en el suelo de ${esc(r.n)}</button><button class="btn pri" data-capply="wall">Poner en las paredes de ${esc(r.n)}</button>`:''}<button class="btn" data-capply="x">Cerrar</button></div><p class="note">Para una sola pared o una zona (ducha, frente de cocina), elige aquí la cerámica y pulsa «Usar la cerámica elegida» en esa zona, dentro de Acabados por pared.</p></div>`;}
  return`<details class="allr" data-dk="cer"${DOPEN.has('cer')?' open':''}><summary>Catálogo de cerámica</summary><p class="note" style="margin-top:0">Series propias por aspecto. Abre una familia, toca una serie y elige formato, acabado, tono y colocación.</p>${cfg}
