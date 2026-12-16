@@ -24,6 +24,7 @@ button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .pano{width:100%;border-radius:10px;overflow:hidden;background:#111;cursor:grab}.pano canvas{display:block}
+.gdbar .lzdir{display:inline-flex;gap:4px}.gdbar .lzdir .btn{min-width:38px;padding-left:8px;padding-right:8px;font-size:17px}
 </style>
 </head>
 <body>
@@ -4388,8 +4389,8 @@ let GDR=null;
 function gDrawStart(){if(DR)try{drawEnd();}catch(e){}if(!GM()&&S.rooms.length){gConvert();reflow();rebuildAll();renderRoom();renderProps();commit();toast('He pasado tu plano a paredes libres: ahora puedes moverlas, girarlas y unirlas');}gInit();
  GDR={last:null,hov:null,typ:''};sel=null;roomSel=false;WSEL=null;$('#quick').style.display='none';if(view!=='2d')setView('2d');gBar();redraw();}
 function gDrawEnd(){GDR=null;const b=$('#gdBar');if(b)b.remove();redraw();}
-function gBar(){let b=$('#gdBar');if(!b){b=document.createElement('div');b.id='gdBar';b.className='gdbar';pc.parentElement.appendChild(b);b.addEventListener('click',e=>{const k=e.target.closest('button');if(!k)return;if(k.dataset.gd==='end')gDrawEnd();if(k.dataset.gd==='stop'){GDR.last=null;gBar();redraw();}});}
- b.innerHTML=`<span>${GDR&&GDR.last?(GDR.typ?'Longitud: <b>'+esc(GDR.typ)+' cm</b> · Intro para colocar':'Toca el siguiente punto · escribe una medida y pulsa Intro · Esc para cortar'):'Toca donde empieza la pared'}</span>${GDR&&GDR.last?'<button class="btn" data-gd="stop">Cortar</button>':''}<button class="btn${LZ.st==='on'?' pri':''}" data-laser>${lzLbl()}</button><button class="btn pri" data-gd="end">Terminar</button>`;}
+function gBar(){let b=$('#gdBar');if(!b){b=document.createElement('div');b.id='gdBar';b.className='gdbar';pc.parentElement.appendChild(b);b.addEventListener('click',e=>{const k=e.target.closest('button');if(!k)return;if(k.dataset.gd==='end')gDrawEnd();if(k.dataset.gd==='stop'){GDR.last=null;gBar();redraw();}if(k.dataset.gd&&k.dataset.gd.startsWith('d:')){const d=k.dataset.gd.slice(2);GDR.dir=GDR.dir===d?null:d;gBar();}});}
+ b.innerHTML=`<span>${GDR&&GDR.last?(GDR.typ?'Longitud: <b>'+esc(GDR.typ)+' cm</b> · Intro para colocar':(LZ.st==='on'?'Elige con las flechas hacia dónde va la pared y mide con el láser':'Toca el siguiente punto · escribe una medida y pulsa Intro · Esc para cortar')):'Toca donde empieza la pared'}</span>${GDR&&GDR.last?'<button class="btn" data-gd="stop">Cortar</button>':''}${LZ.st==='on'&&GDR&&GDR.last?'<span class="lzdir" title="Hacia dónde va la siguiente pared al medir con el láser">'+[['l','←'],['u','↑'],['d','↓'],['r','→']].map(([q,t])=>'<button class="btn'+(GDR.dir===q?' pri':'')+'" data-gd="d:'+q+'">'+t+'</button>').join('')+'</span>':''}<button class="btn${LZ.st==='on'?' pri':''}" data-laser>${lzLbl()}</button><button class="btn pri" data-gd="end">Terminar</button>`;}
 function gSnapPt(x,z,last){const tol=12/V.sc,st=S.grid?.05:.01;let p=[x,z],node=null;
  for(const n of S.wg.n){if(Math.hypot(n.x-x,n.z-z)<tol&&(!node||Math.hypot(n.x-x,n.z-z)<Math.hypot(node.x-x,node.z-z)))node=n;}if(node)return{p:[node.x,node.z],node};
  if(last){const dx=x-last.x,dz=z-last.z,L=Math.hypot(dx,dz),an=Math.atan2(dz,dx),q=Math.round(an/(Math.PI/4))*(Math.PI/4);const lim=(Math.round(q/(Math.PI/2))*(Math.PI/2)===q)?6:3;if(Math.abs(an-q)<lim*Math.PI/180){const Ls=Math.round(L/st)*st;p=[last.x+Math.cos(q)*Ls,last.z+Math.sin(q)*Ls];}
@@ -4859,13 +4860,13 @@ async function lzConnect(){
   const srv=await dev.gatt.connect(),s=await srv.getPrimaryService(LZ.SVC),ch=await s.getCharacteristic(LZ.CHR);
   LZ.ch=ch;ch.addEventListener('characteristicvaluechanged',lzData);await ch.startNotifications();
   try{await ch.writeValue(new Uint8Array([0xC0,0x55,0x02,0x01,0x00,0x1A]));}catch(e){console.warn('lz sync',e);}
-  LZ.st='on';lzUI();toast('Láser conectado: mide y la medida pasa sola a la pared');
+  LZ.st='on';lzUI();if(GDR)gBar();toast('Láser conectado: mide y la medida pasa sola a la pared');
  }catch(e){LZ.st='off';lzUI();if(e&&e.name!=='NotFoundError')toast('No he podido conectar el láser: '+(e.message||e));console.warn(e);}}
 function confirmLz(){return window.confirm('¿Desconectar el láser?');}
 function lzOff(){try{LZ.dev&&LZ.dev.gatt.disconnect();}catch(e){}LZ.st='off';LZ.ch=null;lzUI();}
 function lzMeasure(d){const c=Math.round(d*1000)/10,cs=String(c).replace('.',',');LZ.last=d;
  /* 1) dibujando paredes libres: coloca el tramo en la dirección del cursor */
- if(GDR&&GDR.last){GDR.typ=String(c);gBar();gDrawKey({key:'Enter'});toast('Pared de '+cs+' cm colocada');return;}
+ if(GDR&&GDR.last){if(GDR.dir){const v={l:[-1,0],r:[1,0],u:[0,-1],d:[0,1]}[GDR.dir];GDR.hov={p:[GDR.last.x+v[0],GDR.last.z+v[1]]};}else if(!GDR.hov){toast('Elige con las flechas hacia dónde va la pared y vuelve a medir');gBar();return;}GDR.typ=String(c);gBar();gDrawKey({key:'Enter'});toast('Pared de '+cs+' cm colocada');return;}
  if(GDR){toast('Medida '+cs+' cm: primero toca donde empieza la pared');return;}
  /* 2) dibujando estancias: rellena la casilla activa */
  if(DR&&DR.pts.length){const a=document.activeElement,i=(a&&(a.id==='drI2'))?a:$('#drI1');i.value=c;DR.typed=true;if(i.id==='drI1'&&$('#drB2').style.display!=='none'){const j=$('#drI2');j.focus();j.select();}else drBoxOk();toast('Medida '+cs+' cm');return;}
