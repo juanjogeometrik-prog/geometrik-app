@@ -1511,8 +1511,8 @@ async function importPlan(file){
    const src=cv.toDataURL('image/jpeg',.82),im=new Image();im.onload=()=>{UD={kind:'img',img:im,w:cv.width,h:cv.height,src};placeUnder(.0254/72/s*(+$('#impE').value));};im.src=src;}catch(e){b.disabled=false;b.textContent='Colocar';toast('No se pudo dibujar esa página');}};return;}
  if(/^(png|jpe?g|webp|gif|bmp)$/.test(ext)||file.type.startsWith('image/')){const src=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(file);});const im=new Image();
   im.onload=()=>{let s=src;if(Math.max(im.naturalWidth,im.naturalHeight)>3200||src.length>3e6){const k=Math.min(1,3200/Math.max(im.naturalWidth,im.naturalHeight)),cv=document.createElement('canvas');cv.width=Math.round(im.naturalWidth*k);cv.height=Math.round(im.naturalHeight*k);const c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,cv.width,cv.height);c.drawImage(im,0,0,cv.width,cv.height);s=cv.toDataURL('image/jpeg',.82);}
-   const im2=new Image();im2.onload=()=>{box.innerHTML=`<div class="row"><label class="f" style="grid-column:span 2">Ancho real aproximado (m)<input type="number" id="impW" inputmode="decimal" value="12"></label><label class="f">&nbsp;<button class="btn pri" id="impGo">Colocar</button></label></div><label class="tog"><input type="checkbox" id="impNew" checked> Empezar planta nueva (quita las estancias actuales)</label>`;
-    $('#impGo').onclick=()=>{UD={kind:'img',img:im2,w:im2.naturalWidth,h:im2.naturalHeight,src:s};placeUnder(Math.max(.5,+$('#impW').value||12)/im2.naturalWidth);};};im2.src=s;};im.src=src;return;}
+   const im2=new Image();im2.onload=()=>{box.innerHTML=`<div class="row"><label class="f" style="grid-column:span 2">Ancho real aproximado (m)<input type="number" id="impW" inputmode="decimal" value="12"></label><label class="f">&nbsp;<button class="btn pri" id="impGo">Colocar</button></label></div><label class="tog"><input type="checkbox" id="impNew" checked> Empezar planta nueva (quita las estancias actuales)</label><div class="btns" style="margin-top:8px"><button class="btn" id="impSk">✎ Es un boceto a mano: convertirlo en paredes</button></div>`;
+    $('#impGo').onclick=()=>{UD={kind:'img',img:im2,w:im2.naturalWidth,h:im2.naturalHeight,src:s};placeUnder(Math.max(.5,+$('#impW').value||12)/im2.naturalWidth);};$('#impSk').onclick=()=>skStart(s,box);};im2.src=s;};im.src=src;return;}
  box.innerHTML='<p class="note">Formato no reconocido. Usa PDF, DXF, JPG o PNG.</p>';
 }
 $('#planIn').addEventListener('change',e=>{const f=e.target.files[0];if(f)importPlan(f);e.target.value='';});
@@ -5021,6 +5021,133 @@ function introOpen(){const el=$('#intro');if(!el)return;el.classList.remove('out
 function introInit2(){const el=$('#intro');const c=(typeof CLOUD!=='undefined'&&CLOUD&&CSESS.get())||null,n=(PROJ||[]).filter(p=>!p.del).length;$('#introAcc').textContent=c?('Conectado como '+(c.email||'')+(n?' · '+n+' proyecto'+(n===1?'':'s'):'')):(n?n+' proyecto'+(n===1?'':'s')+' en este equipo':'');el.scrollTop=0;}
 document.addEventListener('click',e=>{if(e.target.closest('[data-lopen]')){introOpen();return;}if(e.target.closest('[data-lgo]')){introClose();}else if(e.target.closest('[data-ldemo]')){introClose(()=>{const b=[...document.querySelectorAll('#home button')].find(x=>/proyecto de ejemplo/i.test(x.textContent));if(b)b.click();});}});
 document.addEventListener('keydown',e=>{const el=$('#intro');if(el&&el.classList.contains('on')&&(e.key==='Escape')){introClose();}});
+/* ---- Boceto a mano → paredes editables ----
+   Todo se calcula en el navegador: limpia la foto (sombras, cuadrícula, borde del papel),
+   endereza el dibujo, busca trazos largos horizontales y verticales, junta esquinas y
+   convierte los huecos de las paredes en puertas o ventanas. */
+const SK={};
+function skLoad(src){return new Promise((ok,ko)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=ko;im.src=src;});}
+function skBoxBlur(A,W,H,r){const T=new Float32Array(W*H),O=new Float32Array(W*H);
+ for(let y=0;y<H;y++){let s=0,n=0;const o=y*W;for(let x=-r;x<W;x++){if(x+r<W){s+=A[o+x+r];n++;}if(x-r-1>=0){s-=A[o+x-r-1];n--;}if(x>=0)T[o+x]=s/n;}}
+ for(let x=0;x<W;x++){let s=0,n=0;for(let y=-r;y<H;y++){if(y+r<H){s+=T[(y+r)*W+x];n++;}if(y-r-1>=0){s-=T[(y-r-1)*W+x];n--;}if(y>=0)O[y*W+x]=s/n;}}return O;}
+function skMinMax(M,W,H,r,isMax){/* erosión (min) o dilatación (max) cuadrada separable de una máscara 0/1 */
+ const T=new Uint8Array(W*H),O=new Uint8Array(W*H);
+ for(let y=0;y<H;y++){const o=y*W;for(let x=0;x<W;x++){let v=isMax?0:1;for(let k=Math.max(0,x-r);k<=Math.min(W-1,x+r);k++){const m=M[o+k];if(isMax?m:!m){v=isMax?1:0;break;}}T[o+x]=v;}}
+ for(let x=0;x<W;x++){for(let y=0;y<H;y++){let v=isMax?0:1;for(let k=Math.max(0,y-r);k<=Math.min(H-1,y+r);k++){const m=T[k*W+x];if(isMax?m:!m){v=isMax?1:0;break;}}O[y*W+x]=v;}}return O;}
+/* 1) Foto → máscara de trazos */
+function skInk(im,sens){const S0=900,k=Math.min(1,S0/Math.max(im.naturalWidth,im.naturalHeight)),W=Math.round(im.naturalWidth*k),H=Math.round(im.naturalHeight*k);
+ const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d',{willReadFrequently:true});c.drawImage(im,0,0,W,H);const D=c.getImageData(0,0,W,H).data;
+ const G=new Float32Array(W*H);for(let i=0;i<W*H;i++){const r=D[i*4],g=D[i*4+1],b=D[i*4+2];G[i]=(.3*r+.59*g+.11*b)/255;}
+ // fondo: el papel con sus sombras (desenfoque grande, ignorando los trazos oscuros)
+ const R=Math.max(8,Math.round(Math.max(W,H)/28));let B=skBoxBlur(G,W,H,R);const G2=new Float32Array(W*H);for(let i=0;i<W*H;i++)G2[i]=Math.max(G[i],B[i]*.9);B=skBoxBlur(G2,W,H,R);
+ // papel: zona clara; se recorta un margen para no confundir el borde de la hoja con una pared
+ const srt=Array.from(B).sort((a,b)=>a-b),p95=srt[Math.floor(srt.length*.95)];let P=new Uint8Array(W*H);for(let i=0;i<W*H;i++)P[i]=B[i]>p95*.62?1:0;
+ P=skMinMax(P,W,H,Math.round(Math.max(W,H)*.018),false);
+ const thr={menos:.62,normal:.72,mas:.8}[sens||'normal'];const M=new Uint8Array(W*H);let n=0;
+ for(let i=0;i<W*H;i++){if(!P[i])continue;const v=G[i]/Math.max(.05,B[i]);if(v<thr){M[i]=1;n++;}}
+ // fuera manchas pequeñas: letras, números y garabatos sueltos
+ const lab=new Int32Array(W*H),minS=Math.max(W,H)*.05,stack=[];let keep=0;
+ for(let i0=0;i0<W*H;i0++){if(!M[i0]||lab[i0])continue;let x0=1e9,x1=-1,y0=1e9,y1=-1;const comp=[];stack.push(i0);lab[i0]=1;
+  while(stack.length){const i=stack.pop();comp.push(i);const x=i%W,y=i/W|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const j=Y*W+X;if(M[j]&&!lab[j]){lab[j]=1;stack.push(j);}}}
+  if(Math.max(x1-x0,y1-y0)<minS)for(const i of comp)M[i]=0;else keep+=comp.length;}
+ n=keep;
+ return{W,H,M,n,k};}
+/* 2) Ángulo dominante (foto torcida) */
+function skAngle(K){const{W,H,M}=K,pts=[];for(let i=0;i<W*H;i++)if(M[i])pts.push(i);const st=Math.max(1,Math.floor(pts.length/25000)),cx=W/2,cy=H/2;let best=0,bs=-1;
+ for(let a=-20;a<=20;a+=.5){const r=a*Math.PI/180,cs=Math.cos(r),sn=Math.sin(r),hx=new Map(),hy=new Map();
+  for(let j=0;j<pts.length;j+=st){const i=pts[j],x=i%W-cx,y=(i/W|0)-cy,u=Math.round((x*cs+y*sn)/2),v=Math.round((-x*sn+y*cs)/2);hx.set(u,(hx.get(u)||0)+1);hy.set(v,(hy.get(v)||0)+1);}
+  let s=0;for(const q of hx.values())s+=q*q;for(const q of hy.values())s+=q*q;if(s>bs){bs=s;best=a;}}
+ return best;}
+/* 3) Trazos largos en horizontal y vertical, sobre la máscara enderezada */
+function skRot(K,ang){const{W,H,M}=K,r=ang*Math.PI/180,cs=Math.cos(r),sn=Math.sin(r),cx=W/2,cy=H/2,D=Math.ceil(Math.hypot(W,H)),O=new Uint8Array(D*D),oc=D/2;
+ for(let i=0;i<W*H;i++){if(!M[i])continue;const x=i%W-cx,y=(i/W|0)-cy,u=Math.round(x*cs+y*sn+oc),v=Math.round(-x*sn+y*cs+oc);if(u>=0&&v>=0&&u<D&&v<D)O[v*D+u]=1;}
+ // cerrar huecos de 1 px del giro
+ return{D,R:skMinMax(skMinMax(O,D,D,1,true),D,D,1,false),cs,sn,cx,cy,oc};}
+function skBands(R,D,Lmin,r,vert){const runs=[];/* tramos largos por fila (o columna) */
+ for(let a=0;a<D;a++){let s=-1;for(let b=0;b<=D;b++){const on=b<D&&(vert?R[b*D+a]:R[a*D+b]);if(on&&s<0)s=b;if(!on&&s>=0){if(b-s>=Lmin)runs.push({c:a,s,e:b-1});s=-1;}}}
+ // agrupar tramos solapados de filas consecutivas → una banda = un trazo
+ runs.sort((p,q)=>p.c-q.c||p.s-q.s);const bands=[],open=[];
+ for(const q of runs){let bb=null;for(const b of open){if(b.last<q.c-1)continue;if(b.last===q.c&&b.rows[b.rows.length-1]===q)continue;const pr=b.lastRun,ov=Math.min(pr.e,q.e)-Math.max(pr.s,q.s);if(ov>.5*Math.min(pr.e-pr.s,q.e-q.s)&&b.last===q.c-1){bb=b;break;}}
+  if(bb){bb.rows.push(q);bb.last=q.c;bb.lastRun=q;bb.s=Math.min(bb.s,q.s);bb.e=Math.max(bb.e,q.e);}else{const b={rows:[q],last:q.c,lastRun:q,s:q.s,e:q.e};bands.push(b);open.push(b);}
+  for(let k=open.length-1;k>=0;k--)if(open[k].last<q.c-1)open.splice(k,1);}
+ return bands.map(b=>({c0:b.rows[0].c,c1:b.rows[b.rows.length-1].c,a:b.s,b:b.e,vert,th:b.rows.length}));}
+/* recta real del trazo dentro de la banda: centro de la tinta en cada columna, ajuste y repaso sin valores raros */
+function skFit(RR,D,s,r){const pts=[],lo=s.c0-r,hi=s.c1+r,st=2;for(let t=Math.max(0,s.a);t<=Math.min(D-1,s.b);t+=st){let n=0,m=0;for(let q=Math.max(0,lo);q<=Math.min(D-1,hi);q++){const on=s.vert?RR[t*D+q]:RR[q*D+t];if(on){n++;m+=q;}}if(n)pts.push([t,m/n,n]);}
+ const tot=Math.floor((s.b-s.a)/st)+1;if(pts.length<6)return null;
+ const fit=P=>{let sw=0,sx=0,sy=0,sxx=0,sxy=0;for(const[x,y]of P){sw++;sx+=x;sy+=y;sxx+=x*x;sxy+=x*y;}const den=sw*sxx-sx*sx,be=Math.abs(den)>1e-9?(sw*sxy-sx*sy)/den:0;return[(sy-be*sx)/sw,be];};
+ let[al,be]=fit(pts);let P2=pts.filter(([x,y])=>Math.abs(y-(al+be*x))<=r+1);if(P2.length>=6)[al,be]=fit(P2);
+ let rr=0,ok=0,ext=[];for(const[x,y]of pts){const d=y-(al+be*x);if(Math.abs(d)<=r){ok++;rr+=d*d;ext.push(x);}}
+ if(!ok)return null;ext.sort((p,q)=>p-q);return{al,be,res:Math.sqrt(rr/ok),fill:ok/tot,a:ext[0],b:ext[ext.length-1]};}
+function skDetect(im,sens){const K=skInk(im,sens);if(K.n<200)return{err:'No se ven trazos en la foto. Prueba con más luz o con «Más trazos».'};
+ const ang=skAngle(K),T=skRot(K,ang),D=T.D,S0=Math.max(K.W,K.H),r=Math.max(2,Math.round(S0*.006)),Rd=skMinMax(T.R,D,D,r,true),Lmin=Math.round(S0*.025);
+ let L=[...skBands(Rd,D,Lmin,r,false),...skBands(Rd,D,Lmin,r,true)];
+ // solo trazos rectos y continuos: fuera arcos de puertas y restos de texto
+ const RR=T.R;L=L.map(s=>{const f=skFit(RR,D,s,r);if(!f)return null;const m=(f.a+f.b)/2;return Object.assign(s,{c:f.al+f.be*m,a:f.a,b:f.b,fill:f.fill,res:f.res,beta:f.be});}).filter(Boolean);
+ SK.dbg=L.map(s=>[s.vert?'V':'H',Math.round(s.c),Math.round(s.a),Math.round(s.b),+s.fill.toFixed(2),+s.res.toFixed(1),s.th,+s.beta.toFixed(3)]);
+ L=L.filter(s=>s.fill>=.7&&s.res<=1.6+r*.25&&Math.abs(s.beta)<.06&&s.b-s.a>=Lmin*.8);
+ const tolC=S0*.014,tolJ=S0*.028;
+ // paredes de doble línea: dos bandas paralelas muy juntas → una sola, con su grosor
+ for(const vert of[false,true]){const A=L.filter(s=>s.vert===vert).sort((p,q)=>p.c-q.c);for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){const p=A[i],q=A[j];if(p.dead||q.dead)continue;if(q.c-p.c>S0*.012)break;const ov=Math.min(p.b,q.b)-Math.max(p.a,q.a);if(ov>.6*Math.min(p.b-p.a,q.b-q.a)){p.c=(p.c+q.c)/2;p.a=Math.min(p.a,q.a);p.b=Math.max(p.b,q.b);p.dbl=q.c-p.c+S0*.004;q.dead=true;}}}
+ L=L.filter(s=>!s.dead);
+ // alinear coordenadas parecidas (paredes que siguen la misma línea)
+ for(const vert of[false,true]){const A=L.filter(s=>s.vert===vert).sort((p,q)=>p.c-q.c);let g=[];const fl=()=>{if(!g.length)return;const m=g.reduce((x,s)=>x+s.c*(s.b-s.a),0)/g.reduce((x,s)=>x+(s.b-s.a),0);g.forEach(s=>s.c=m);g=[];};for(const s of A){if(g.length&&s.c-g[g.length-1].c>tolC)fl();g.push(s);}fl();}
+ // unir tramos alineados separados por muy poco
+ for(const vert of[false,true]){let ch=true;while(ch){ch=false;const A=L.filter(s=>s.vert===vert&&!s.dead);for(const p of A)for(const q of A){if(p===q||p.dead||q.dead||Math.abs(p.c-q.c)>1)continue;if(q.a>=p.a&&q.a-p.b<=S0*.012){p.b=Math.max(p.b,q.b);q.dead=true;ch=true;}}}}
+ L=L.filter(s=>!s.dead);
+ // muebles dibujados sueltos (cama, mesa…): grupos pequeños que no tocan ninguna pared antes de cerrar esquinas
+ {const tc=S0*.013,tch=(p,q)=>{if(p.vert===q.vert)return Math.abs(p.c-q.c)<tc&&Math.min(p.b,q.b)>=Math.max(p.a,q.a)-tc;const h=p.vert?q:p,v=p.vert?p:q;return v.c>=h.a-tc&&v.c<=h.b+tc&&h.c>=v.a-tc&&h.c<=v.b+tc;};
+  const id=L.map((_,i)=>i),f=i=>id[i]===i?i:(id[i]=f(id[i]));for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++)if(tch(L[i],L[j]))id[f(i)]=f(j);
+  const tot={};L.forEach((s,i)=>{const k=f(i);tot[k]=(tot[k]||0)+(s.b-s.a);});const big=Math.max(0,...Object.values(tot));L=L.filter((s,i)=>tot[f(i)]>=big*.25);}
+ // esquinas: prolongar o recortar cada extremo hasta la pared perpendicular más cercana
+ const H0=L.filter(s=>!s.vert),V0=L.filter(s=>s.vert);
+ const joinEnds=(P,Q)=>{for(const s of P)for(const end of['a','b']){const v=s[end];let best=null,bd=tolJ;for(const t of Q){const d=Math.abs(t.c-v);if(d<bd&&s.c>=t.a-tolJ&&s.c<=t.b+tolJ){bd=d;best=t;}}if(best){const ext=s.c<best.a?best.a-s.c:s.c>best.b?s.c-best.b:0;if(ext>tolJ*.5)continue;s[end]=best.c;if(s.c<best.a)best.a=s.c;if(s.c>best.b)best.b=s.c;s['j'+end]=1;}}};
+ joinEnds(H0,V0);joinEnds(V0,H0);
+ // huecos en una misma línea → puertas (interiores) o ventanas/puertas de entrada (fachada)
+ const ops=[];for(const vert of[false,true]){const A=L.filter(s=>s.vert===vert).sort((p,q)=>p.c-q.c||p.a-q.a);for(let i=0;i<A.length;i++){const p=A[i];if(p.dead)continue;for(let j=0;j<A.length;j++){const q=A[j];if(q===p||q.dead||Math.abs(q.c-p.c)>1||q.a<p.b)continue;const gap=q.a-p.b;if(gap>0&&gap<S0*.14){ops.push({vert,c:p.c,m:(p.b+q.a)/2,w:gap});p.b=q.b;q.dead=true;j=-1;}}}}
+ // extremos sueltos frente a una pared cercana: el hueco que queda es una puerta sin dibujar el tramo corto
+ for(const s of L){if(s.dead)continue;for(const end of['a','b']){if(s['j'+end])continue;const v=s[end],dir=end==='b'?1:-1;let best=null,bd=S0*.09;
+  for(const t of L){if(t.dead||t.vert===s.vert)continue;const d=(t.c-v)*dir;if(d<=2||d>=bd)continue;if(s.c<t.a-tolJ||s.c>t.b+tolJ)continue;bd=d;best=t;}
+  if(best){ops.push({vert:s.vert,c:s.c,m:(v+best.c)/2,w:Math.abs(best.c-v)-S0*.004});s[end]=best.c;if(s.c<best.a)best.a=s.c;if(s.c>best.b)best.b=s.c;s['j'+end]=1;}}}
+ L=L.filter(s=>!s.dead&&s.b-s.a>S0*.02);
+ // quedarse con el grupo de paredes conectadas más grande (fuera cotas sueltas, muebles dibujados, texto)
+ const touch=(p,q)=>{if(p.vert===q.vert)return Math.abs(p.c-q.c)<2&&Math.min(p.b,q.b)>=Math.max(p.a,q.a)-2;const h=p.vert?q:p,v=p.vert?p:q;return v.c>=h.a-3&&v.c<=h.b+3&&h.c>=v.a-3&&h.c<=v.b+3;};
+ const id=L.map((_,i)=>i),f=i=>id[i]===i?i:(id[i]=f(id[i]));for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++)if(touch(L[i],L[j]))id[f(i)]=f(j);
+ const tot={};L.forEach((s,i)=>{const r0=f(i);tot[r0]=(tot[r0]||0)+(s.b-s.a);});const big=Math.max(0,...Object.values(tot));L=L.filter((s,i)=>tot[f(i)]>=big*.35);
+ const opsK=ops.filter(o=>L.some(s=>s.vert===o.vert&&Math.abs(s.c-o.c)<2&&o.m>=s.a&&o.m<=s.b));
+ if(!L.length)return{err:'No he encontrado paredes en el dibujo.'};
+ const xs=[],ys=[];L.forEach(s=>{if(s.vert){xs.push(s.c);ys.push(s.a,s.b);}else{ys.push(s.c);xs.push(s.a,s.b);}});
+ const bb={x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)};
+ return{L,ops:opsK,bb,ang,T,K,S0};}
+/* coordenadas del dibujo enderezado → foto original (para la vista previa) */
+function skBack(R,u,v){const x=u-R.T.oc,y=v-R.T.oc,cs=R.T.cs,sn=R.T.sn;return[(x*cs-y*sn+R.T.cx)/R.K.k,(x*sn+y*cs+R.T.cy)/R.K.k];}
+function skPreview(im,R,cv){const mw=Math.min(560,(cv.parentNode&&cv.parentNode.clientWidth)||560),k=mw/im.naturalWidth;cv.width=Math.round(im.naturalWidth*k);cv.height=Math.round(im.naturalHeight*k);const g=cv.getContext('2d');g.drawImage(im,0,0,cv.width,cv.height);g.fillStyle='rgba(255,255,255,.45)';g.fillRect(0,0,cv.width,cv.height);
+ if(!R||R.err)return;g.lineCap='round';g.lineWidth=Math.max(3,cv.width/140);g.strokeStyle='#a07c4a';
+ for(const s of R.L){const p=s.vert?[[s.c,s.a],[s.c,s.b]]:[[s.a,s.c],[s.b,s.c]],A=skBack(R,...p[0]),B=skBack(R,...p[1]);g.beginPath();g.moveTo(A[0]*k,A[1]*k);g.lineTo(B[0]*k,B[1]*k);g.stroke();}
+ g.lineWidth=Math.max(2,cv.width/200);for(const o of R.ops){const h=o.w/2,p=o.vert?[[o.c,o.m-h],[o.c,o.m+h]]:[[o.m-h,o.c],[o.m+h,o.c]],A=skBack(R,...p[0]),B=skBack(R,...p[1]);g.strokeStyle=skExt(R,o)?'#3e7bd6':'#2f9e6a';g.setLineDash([5,4]);g.beginPath();g.moveTo(A[0]*k,A[1]*k);g.lineTo(B[0]*k,B[1]*k);g.stroke();g.setLineDash([]);}}
+function skExt(R,o){const b=R.bb,t=R.S0*.02;return o.vert?(Math.abs(o.c-b.x0)<t||Math.abs(o.c-b.x1)<t):(Math.abs(o.c-b.y0)<t||Math.abs(o.c-b.y1)<t);}
+/* 4) Crear las paredes en el proyecto */
+function skBuild(R,widthM,withOps,fresh){const b=R.bb,mpp=Math.max(.5,widthM-(S.te||.25))/Math.max(1,b.x1-b.x0),cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2,P=(u,v)=>[mm((u-cx)*mpp),mm((v-cy)*mpp)];
+ if(fresh){S.rooms=[];S.objs=[];S.wg=null;sel=null;roomSel=false;S.under=null;UD=null;}
+ inval();gInit();const tol=.02;
+ for(const s of R.L){const A=s.vert?P(s.c,s.a):P(s.a,s.c),B=s.vert?P(s.c,s.b):P(s.b,s.c);if(Math.hypot(B[0]-A[0],B[1]-A[1])<.15)continue;const pr={};if(s.dbl){const t=mm(s.dbl*mpp);if(t>=.06&&t<=.45)pr.t=t;}gAddWall(A,B,tol,pr);}
+ gClean();gSync();let nd=0,nw=0;
+ if(withOps)for(const o of R.ops){const w=o.w*mpp;if(w<.45)continue;const ext=skExt(R,o),[x,z]=o.vert?P(o.c,o.m):P(o.m,o.c);
+  const isWin=ext&&w>=1.0,ob=mk(isWin?'window':'door',0,0);ob.id=S.nid++;ob.w=mm(Math.min(isWin?3:1.2,Math.max(.6,w)));ob.x=x;ob.z=z;ob.r=0;S.objs.push(ob);try{placeOpening(ob,x,z);}catch(e){}isWin?nw++:nd++;}
+ gAfter();if(S.rooms.length)S.cur=S.rooms[0].id;setView('2d');try{fitView&&fitView();}catch(e){}
+ return{walls:S.wg.w.length,rooms:S.rooms.length,nd,nw};}
+async function skStart(src,box){const im=await skLoad(src);SK.im=im;SK.sens='normal';
+ const run=()=>{SK.R=skDetect(im,SK.sens);const R=SK.R,cv=$('#skCv');skPreview(im,R,cv);
+  $('#skInfo').innerHTML=R.err?esc(R.err):`He encontrado <b>${R.L.length}</b> paredes y <b>${R.ops.length}</b> huecos (<span style="color:#2f9e6a">puertas</span> / <span style="color:#3e7bd6">fachada</span>). Revisa que el dibujo marrón siga tu boceto.`;$('#skGo').disabled=!!R.err;};
+ box.innerHTML=`<p class="note" style="margin-top:0"><b>Boceto a mano → paredes.</b> Funciona con fotos hechas desde arriba, con buena luz. Las cotas escritas y los muebles sueltos se ignoran; las paredes en diagonal o curvas se añaden después. Si un mueble dibujado sale como estancia, bórralo.</p>
+  <canvas id="skCv" style="width:100%;border-radius:10px;border:1px solid var(--line);display:block"></canvas><p class="note" id="skInfo">Analizando…</p>
+  <div class="row"><label class="f">Ancho total real (m)<input type="number" id="skW" inputmode="decimal" step="0.05" value="10"></label><label class="f">Trazos<select id="skS"><option value="menos">Solo los más marcados</option><option value="normal" selected>Normal</option><option value="mas">Más trazos (lápiz suave)</option></select></label></div>
+  <label class="tog"><input type="checkbox" id="skO" checked> Poner puertas y ventanas en los huecos</label><label class="tog"><input type="checkbox" id="impNew" checked> Empezar planta nueva (quita las estancias actuales)</label>
+  <div class="btns"><button class="btn pri" id="skGo">Crear paredes</button></div><p class="note">El ancho total es la medida exterior de lado a lado del dibujo (la cota más larga). Después puedes afinar cada pared arrastrándola, escribiendo su medida o con el medidor láser.</p>`;
+ await new Promise(r=>setTimeout(r,30));run();
+ $('#skS').onchange=e=>{SK.sens=e.target.value;$('#skInfo').textContent='Analizando…';setTimeout(run,20);};
+ $('#skGo').onclick=()=>{if(!SK.R||SK.R.err)return;const w=Math.max(1,+$('#skW').value||10),res=skBuild(SK.R,w,$('#skO').checked,$('#impNew').checked);$('#menu').classList.remove('on');box.style.display='none';
+  toast(`Boceto convertido: ${res.walls} paredes, ${res.rooms} estancia${res.rooms===1?'':'s'}${res.nd?', '+res.nd+' puerta'+(res.nd>1?'s':''):''}${res.nw?', '+res.nw+' ventana'+(res.nw>1?'s':''):''}`);};}
 }
 </script>
 </body>
