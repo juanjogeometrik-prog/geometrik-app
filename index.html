@@ -828,7 +828,7 @@ function nicheMerge(){if(!S||!S.objs)return false;let ch=false;for(const n of S.
  if(Math.abs(lx)>t.w/2-.05||Math.abs(lz)>t.d/2+.35)continue;const nw=Math.min(n.w,t.w-.1),ne=Math.max(.02,(n.e||0)-(t.e||0)),nh=Math.min(n.h,t.h-ne-.02);if(nw<.1||nh<.1)continue;
  Object.assign(t,{nw,nh,ne,nd:Math.min(n.nd||.12,Math.max(.03,t.d-.015)),nx:Math.max(-t.w/2+nw/2+.03,Math.min(t.w/2-nw/2-.03,lx))});for(const k of['nf','nc','ncn','nlp','nled','nlk'])if(n[k]!=null)t[k]=n[k];
  S.objs=S.objs.filter(o=>o!==n);if(R3&&R3.map[n.id]){R3.og.remove(R3.map[n.id]);delete R3.map[n.id];}try{build3DObj(t);}catch(e){}if(sel===n.id){sel=t.id;}ch=true;try{toast('Hornacina integrada en el trasdosado');}catch(e){}break;}}return ch;}
-function commit(){try{if(nicheMerge()){redraw();try{renderProps();}catch(e){}}}catch(e){console.warn(e);}try{if(acSync()){inval();rebuildAll();redraw();}}catch(e){console.warn(e);}try{if(ftSync()){inval();rebuildAll();redraw();}}catch(e){console.warn(e);}try{if(radSync()){inval();rebuildAll();redraw();}}catch(e){console.warn(e);}try{if(grpSync()){inval();rebuildAll();redraw();}}catch(e){console.warn(e);}try{if(kitSync())redraw();}catch(e){console.warn(e);}const j=JSON.stringify(Object.assign({},S,{upd:0}));if(hist[hi]===j)return;hist=hist.slice(0,hi+1);hist.push(j);if(hist.length>80)hist.shift();hi=hist.length-1;S.upd=Date.now();save();updUndo();renderBudget();}
+function commit(){try{if(nicheMerge()){redraw();try{renderProps();}catch(e){}}}catch(e){console.warn(e);}try{if(akSync()){inval();rebuildAll();redraw();}}catch(e){console.warn(e);}try{if(acSync()){inval();rebuildAll();redraw();}}catch(e){console.warn(e);}try{if(ftSync()){inval();rebuildAll();redraw();}}catch(e){console.warn(e);}try{if(radSync()){inval();rebuildAll();redraw();}}catch(e){console.warn(e);}try{if(grpSync()){inval();rebuildAll();redraw();}}catch(e){console.warn(e);}try{if(kitSync())redraw();}catch(e){console.warn(e);}const j=JSON.stringify(Object.assign({},S,{upd:0}));if(hist[hi]===j)return;hist=hist.slice(0,hi+1);hist.push(j);if(hist.length>80)hist.shift();hi=hist.length-1;S.upd=Date.now();save();updUndo();renderBudget();}
 function restore(j){const keep={pid:S.pid,name:S.name};S=Object.assign(JSON.parse(j),keep,{upd:Date.now()});inval();if(sel&&!S.objs.find(o=>o.id===sel))sel=null;if(!RM(S.cur)&&S.rooms[0])S.cur=S.rooms[0].id;afterLoad();save();}
 function updUndo(){$('#undo').disabled=hi<=0;$('#redo').disabled=hi>=hist.length-1;}
 $('#undo').onclick=()=>{if(hi>0){hi--;restore(hist[hi]);updUndo();renderBudget();}};
@@ -3972,7 +3972,7 @@ function perimPts(r,n,avoid){const b=rb(r),E=[[b.x0,b.z0,b.x1,b.z0,0],[b.x1,b.z0
 function autoInst(){const before=S.objs.length;S.objs=S.objs.filter(o=>!(o.t==='inst'&&o.auto));const removed=before-S.objs.length;let n=0;const A=(...a)=>{instAdd(...a);n++;};
  const doors=S.objs.filter(o=>o.t==='door'||o.t==='opening'),blocked=q=>doors.some(o=>{const[ex,ez]=ext(o);return Math.abs(q.x-o.x)<ex+.2&&Math.abs(q.z-o.z)<ez+.2;})||S.objs.some(o=>!OPEN(o.t)&&o.t!=='inst'&&o.h>1.2&&(o.e||0)<.4&&(()=>{const[ex,ez]=ext(o);return Math.abs(q.x-o.x)<ex+.08&&Math.abs(q.z-o.z)<ez+.08;})());
  const fx=S.objs.filter(o=>o.t!=='inst');
- for(const f of fx){const P=(off,k,e,dz)=>{const[x,z]=backPt(f,off,dz);A(k,x,z,f.r,e);};const T=f.t;
+ if(S.autoK===false)for(const f of fx){const P=(off,k,e,dz)=>{const[x,z]=backPt(f,off,dz);A(k,x,z,f.r,e);};const T=f.t;
   if(T==='toilet'||T==='wcs'){if(!f.bd){P(-.15,'af',T==='wcs'?.9:.2);P(0,'des',.2);}else{P(-.06,'af',.4);P(.06,'ac',.4);P(0,'des',.2);}}
   else if(T==='bidet'){P(-.06,'af',.4);P(.06,'ac',.4);P(0,'des',.2);}
   else if(T==='vanity'||T==='svan'){const nb=T==='svan'&&f.w>=1.3?2:1;for(let i=0;i<nb;i++){const o=-f.w/2+f.w/nb*(i+.5);P(o-.08,'af',.55);P(o+.08,'ac',.55);P(o,'des',.45);}P(f.w/2+.15,'enc',1.1);}
@@ -3987,7 +3987,7 @@ function autoInst(){const before=S.objs.length;S.objs=S.objs.filter(o=>!(o.t==='
   else if(T==='hood')P(0,'enc',2.1-(f.e||0)>0?2.1:2.1);
   else if(T==='tvunit'){P(-.3,'tv',.3);P(-.15,'rj',.3);P(.15,'enc2',.3);}
   else if(T==='nightstand'){P(f.w/2+.12,'enc',.3);}}
- const kb=fx.filter(o=>['base','drawers'].includes(o.t)||(o.t==='mod'&&o.mod&&o.mod.body==='base'&&(!o.mod.acc||o.mod.acc==='none'))).slice(0,6);kb.forEach((f,i)=>{if(i%2===0||kb.length<4){const[x,z]=backPt(f,0);A('encC',x,z,f.r,1.1);}});
+ const kb=S.autoK===false?fx.filter(o=>['base','drawers'].includes(o.t)||(o.t==='mod'&&o.mod&&o.mod.body==='base'&&(!o.mod.acc||o.mod.acc==='none'))).slice(0,6):[];kb.forEach((f,i)=>{if(i%2===0||kb.length<4){const[x,z]=backPt(f,0);A('encC',x,z,f.r,1.1);}});
  let hasCua=false;const entry=doors.find(d=>d.k==='doorE')||null;
  for(const r of S.rooms){const ty=r.ty||rtype(r.n),Ar=RA(r),has=k=>S.objs.some(o=>o.t==='inst'&&o.it===k&&roomOf(o)===r);
   const gen={Cocina:2,'Salón':Math.max(3,Math.ceil(Ar/6)),Dormitorio:Math.max(3,Math.ceil(Ar/6)),Estudio:Math.max(3,Math.ceil(Ar/6)),'Habitación':Math.max(3,Math.ceil(Ar/6)),Pasillo:Math.max(1,Math.ceil(Math.max(r.w,r.l)/5)),Recibidor:1,Vestidor:1,Lavadero:1,Terraza:1,'Baño':has('enc')?0:1,Aseo:0}[ty];
@@ -4313,7 +4313,7 @@ function renderObra(){const o=!!(S&&S.orig),el=$('#t-obra');if(!el||!S)return;co
  ${o?`<p class="note">Estado actual guardado (${S.orig.rooms.length} estancias). Los cambios que hagas se comparan con él.</p><div class="btns"><button class="btn" data-ob="origset">Volver a guardar el estado actual</button><button class="btn warn" data-ob="origdel">Borrar estado actual</button></div>`:`<p class="note"><b>Cómo funciona:</b> 1. Dibuja o importa la vivienda tal como está hoy. 2. Pulsa el botón de abajo. 3. Haz la reforma: une estancias, mueve tabiques, abre o cierra huecos. Los planos de derribos y obra nueva salen solos.</p><div class="btns"><button class="btn pri" data-ob="origset">Guardar distribución como estado actual</button></div>`}
  ${pladurPanel()}${climaPanel()}<h4>Derribar tabiques</h4>${pairs.length?`<div class="selrow"><select id="obMerge" aria-label="Estancias a unir">${pairs.map(([a,b])=>`<option value="${a.id}|${b.id}">${esc(a.n)} + ${esc(b.n)}</option>`).join('')}</select><button class="btn" data-obmsel="1">Derribar</button></div><p class="note">Une las dos estancias en una y quita el tabique que las separa.</p>`:'<p class="note">No hay estancias contiguas que se puedan unir.</p>'}
  <h4>Elementos constructivos</h4><select id="obAdd" aria-label="Añadir elemento constructivo"><option value="">Añadir elemento…</option>${CAT['Construcción'].map(it=>`<option value="${it.k}">${esc(it.n)}</option>`).join('')}</select><p class="note">Toca uno y se coloca en la estancia actual; después arrástralo a su sitio. Los trasdosados se pegan a la pared y las hornacinas en muro se insertan en el muro más cercano.</p>
- <h4>Instalaciones</h4><div class="btns"><button class="btn pri" data-ob="instAuto">Proponer electricidad y fontanería</button>${S.objs.some(o=>o.t==='inst'&&o.auto)?'<button class="btn warn" data-ob="instDel">Borrar propuesta</button>':''}</div>
+ <h4>Instalaciones</h4><label class="tog"><input type="checkbox" data-akt${S.autoK===false?'':' checked'}> Puntos automáticos de cocina, baño y lavadero</label><p class="note" style="margin-top:2px">Al poner un fregadero, lavavajillas, placa, campana, horno, microondas, frigorífico, lavadora o sanitario se crean sus tomas de agua, desagües y enchufes, y se mueven con el mueble.</p><div class="btns"><button class="btn pri" data-ob="instAuto">Proponer el resto (enchufes generales y luz)</button>${S.objs.some(o=>o.t==='inst'&&o.auto)?'<button class="btn warn" data-ob="instDel">Borrar propuesta</button>':''}</div>
  <select id="obInst" aria-label="Añadir punto de instalación" style="margin-top:8px"><option value="">Añadir enchufe, interruptor, toma de agua…</option>${Object.entries(IGRP).map(([g,gn])=>`<optgroup label="${gn}">${Object.entries(INST).filter(([,v])=>v[1]===g).map(([k,v])=>`<option value="inst_${k}">${esc(v[0])}</option>`).join('')}</optgroup>`).join('')}</select>
  <p class="note">La propuesta sigue el grado básico del REBT (ITC-BT-25): enchufes según superficie, interruptor junto a cada puerta, puntos de luz, tomas de cocina y de cada sanitario. Revísala con tu instalador. Se ve en el plano «Instalaciones».</p>
  <h4>Falsos techos</h4><div class="row" style="align-items:end"><label class="f">Altura libre (cm)<input type="number" inputmode="numeric" id="ftO" placeholder="p. ej. 245"></label><button class="btn pri" data-ob="ftall">En todas</button><button class="btn" data-ob="ftnone">Quitar todos</button></div>
@@ -5464,6 +5464,43 @@ function avisos(){const A=[],C=clCfg(),add=(lv,t,act)=>A.push({lv,t,act}),inst=i
  return A;}
 function avisosHTML(){const A=avisos();if(!A.length)return`<div class="avs ok"><b>✓ Todo en orden</b><span class="note">No hay avisos de calefacción, aire, techos ni ventilación.</span></div>`;
  const w=A.filter(a=>a.lv==='warn').length;return`<div class="avs"><b>${w?'⚠ '+w+' aviso'+(w>1?'s':''):'Notas'}${A.length-w?' · '+(A.length-w)+' nota'+(A.length-w>1?'s':''):''}</b><ul>${A.map(a=>`<li class="${a.lv}">${esc(a.t)}${a.act?` <button class="btn sm" data-clgo="${a.act[0]}">${esc(a.act[1])}</button>`:''}</li>`).join('')}</ul></div>`;}
+/* ---------- Puntos de instalación automáticos según los muebles (cocina, baño, lavadero) ---------- */
+function akRules(f){const T=f.t,R=[],P=(off,k,e,dz)=>{const[x,z]=backPt(f,off,dz);R.push([k,x,z,f.r,e]);},st=f.mod&&f.mod.strips?f.mod.strips.map(s=>s.k):[],nm=(f.n||'').toLowerCase(),acc=f.mod&&f.mod.acc;
+ const hoodT=/campana/.test(nm)&&(/techo|isla/.test(nm)||(()=>{const r=roomOf(f);return r&&(f.e||0)+(f.h||0)>=(r.ft||r.h||2.6)-.06;})());
+ if(T==='appl'||T==='hood'&&hoodT){if(hoodT){const r=roomOf(f);R.push(['pl',f.x,f.z,f.r,(r&&(r.ft||r.h)||2.6)-.02,{m:0}]);}else if(/campana/.test(nm)){const top=(f.e||1.5)+(f.h||.5);P(0,'enc',Math.min(2.4,Math.max(1.9,top-.15)));}
+  else if(/lavavajillas/.test(nm)){P(-.12,'af',.3);P(.05,'des',.3);P(.18,'enc',.3);}else if(/lavadora|lavasecadora/.test(nm)){P(-.15,'af',.9);P(.15,'des',.7);P(.25,'enc',1.1);}else if(/secadora/.test(nm))P(.2,'enc',1.1);
+  else if(/frigor|nevera|congelador/.test(nm))P(0,'enc',.6);else if(/horno/.test(nm))P(0,'enc25',.5);else if(/microondas/.test(nm))P(0,'enc',Math.max(.3,(f.e||.9)+.15));else if(/placa|vitro|inducci/.test(nm))P(0,'enc25',.1);
+  else if(/termo/.test(nm)){P(-.1,'af',1.2);P(.1,'ac',1.2);P(.25,'enc',1.6);}else if(/caldera/.test(nm)){P(-.1,'af',1);P(.1,'ac',1);P(.25,'enc',1.4);}return R;}
+ if(T==='toilet'||T==='wcs'){if(!f.bd){P(-.15,'af',T==='wcs'?.9:.2);P(0,'des',.2);}else{P(-.06,'af',.4);P(.06,'ac',.4);P(0,'des',.2);}}
+ else if(T==='bidet'){P(-.06,'af',.4);P(.06,'ac',.4);P(0,'des',.2);}
+ else if(T==='vanity'||T==='svan'){const nb=T==='svan'&&f.w>=1.3?2:1;for(let i=0;i<nb;i++){const o=-f.w/2+f.w/nb*(i+.5);P(o-.08,'af',.55);P(o+.08,'ac',.55);P(o,'des',.45);}P(f.w/2+.15,'encE',1.1);}
+ else if(T==='shower'){P(-.08,'af',1);P(.08,'ac',1);R.push(['des',f.x,f.z,f.r,0,{m:0}]);}
+ else if(T==='bathtub'){P(f.w/2-.35,'af',.7);P(f.w/2-.2,'ac',.7);P(f.w/2-.28,'des',.1);}
+ else if(T==='ftub'){const c=Math.cos(f.r*D2R),s=Math.sin(f.r*D2R),x=f.x+c*(f.w/2-.25),z=f.z-s*(f.w/2-.25);R.push(['af',x,z,f.r,0,{m:0}],['ac',x+c*.1,z-s*.1,f.r,0,{m:0}],['des',x-c*.12,z+s*.12,f.r,0,{m:0}]);}
+ else if(T==='sink'||acc==='sink'){P(-.1,'af',.5);P(.1,'ac',.5);P(0,'des',.45);}
+ else if(T==='dish'||st.includes('dish')){P(-.12,'af',.3);P(.05,'des',.3);P(.18,'enc',.3);}
+ else if(T==='washer'){if(!f.dry){P(-.15,'af',.9);P(.15,'des',.7);}P(.25,'enc',1.1);}
+ else if(T==='fridge'||st.includes('fridge')||/frigor/.test(nm))P(0,'enc',T==='fridge'?.6:.3);
+ else if(T==='hob'||acc==='hob'||acc==='hobx')P(0,'enc25',.1);
+ else if(T==='hood'){const top=(f.e||1.5)+(f.h||.5);P(0,'enc',Math.min(2.4,Math.max(1.9,top-.15)));}
+ else if(T==='micro')P(0,'enc',Math.max(.3,(f.e||.9)+.15));
+ else if(T==='tvunit'){P(-.3,'tv',.3);P(-.15,'rj',.3);P(.15,'enc2',.3);}
+ if((T==='tall'||T==='mod')&&(st.includes('oven')||/horno/.test(nm)))P(-.12,'enc25',.5);
+ if((T==='tall'||T==='mod')&&(st.includes('micro')||/microondas/.test(nm)))P(.12,'enc',1.5);
+ if((T==='tall'||T==='mod')&&st.includes('coffee'))P(.12,'enc',1.35);
+ if(T==='base'&&/horno/.test(nm))P(0,'enc25',.1);
+ return R;}
+document.addEventListener('change',e=>{const t=e.target.closest&&e.target.closest('[data-akt]');if(!t)return;S.autoK=t.checked;if(!t.checked){S.objs=S.objs.filter(o=>!(o.t==='inst'&&o.autoK));S.akSig='';}else S.akSig='';inval();rebuildAll();redraw();commit();toast(t.checked?'Puntos automáticos activados':'Puntos automáticos quitados');});
+function akSync(){if(!S||!S.objs||S.autoK===false)return false;const fx=S.objs.filter(o=>o.t!=='inst'&&!OPEN(o.t));
+ const kb=fx.filter(o=>['base','drawers'].includes(o.t)||(o.t==='mod'&&o.mod&&o.mod.body==='base'&&(!o.mod.acc||o.mod.acc==='none')));
+ const rel=fx.filter(f=>akRules(f).length)||[],sig=JSON.stringify([...rel,...kb].map(f=>[f.id,f.t,+f.x.toFixed(3),+f.z.toFixed(3),f.r,+f.w.toFixed(3),f.e||0,f.mod&&f.mod.strips?f.mod.strips.map(s=>s.k).join(''):'',f.mod&&f.mod.acc||'']));
+ if(sig===S.akSig)return false;S.akSig=sig;
+ const before=S.objs.filter(o=>o.autoK).length;S.objs=S.objs.filter(o=>!(o.t==='inst'&&o.autoK));const man=S.objs.filter(o=>o.t==='inst');let n=0;
+ const put=(k,x,z,r,e,ex)=>{if(man.some(o=>o.it===k&&Math.hypot(o.x-x,o.z-z)<.25))return;instAdd(k,x,z,r,e,Object.assign({autoK:1},ex||{}));n++;};
+ for(const f of rel)for(const a of akRules(f))put(...a);
+ const kr=new Map();for(const f of kb){const r=roomOf(f);if(!r||(r.ty||rtype(r.n))!=='Cocina')continue;(kr.get(r)||kr.set(r,[]).get(r)).push(f);}
+ for(const L of kr.values())L.forEach((f,i)=>{if(i%2===0||L.length<4){const[x,z]=backPt(f,0);put('encC',x,z,f.r,1.1);}});
+ return n!==before||n>0;}
 }
 </script>
 </body>
