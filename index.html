@@ -686,7 +686,7 @@ function installCatalog(txt){
 }
 try{MFR=JSON.parse(localStorage.getItem(CKEY)||'{}')||{};}catch(e){MFR={};}
 
-const FLOORS0={madera:['Parquet','#b98b5e',38],porcelanico:['Porcelánico','#d8d3cb',30],marmol:['Mármol','#ecebe8',85],hormigon:['Microcemento','#a9a8a3',55],hidraulico:['Hidráulico','#d9cbb5',48],vinilico:['Vinílico','#c9ad8a',20]};
+const FLOORS0={madera:['Parquet','#b98b5e',38],porcelanico:['Porcelánico','#d8d3cb',30],marmol:['Mármol','#ecebe8',85],hormigon:['Microcemento','#a9a8a3',55],hidraulico:['Hidráulico','#d9cbb5',48],hgeo:['Hidráulico geométrico','#262626',52],vinilico:['Vinílico','#c9ad8a',20]};
 const FLOORS=new Proxy(FLOORS0,{get:(t,k)=>k in t?t[k]:(typeof k==='string'&&k.startsWith('c_')?[cerName(k),(cerParse(k)||{s:{t:[['','#dddddd']]}}).s.t[0][1],cerPrice(k)]:undefined)});
 const WALLS0={pintura:['Pintura','#efebe4',9],ceramica:['Cerámica 30×90','#eeebe6',35],azulejo:['Azulejo metro','#f4f4f2',32],gf:['Gran formato 60×120','#e9e6e0',48],az520v:['Azulejo 5×20 vertical','#ffffff',38],az520:['Azulejo 5×20 horizontal','#ffffff',38],micro:['Microcemento','#cfcac1',55],papel:['Papel pintado','#d9dfd6',18]};
 const WALLS=new Proxy(WALLS0,{get:(t,k)=>k in t?t[k]:(typeof k==='string'&&k.startsWith('c_')?[cerName(k),(cerParse(k)||{s:{t:[['','#dddddd']]}}).s.t[0][1],cerPrice(k)]:undefined)});
@@ -927,6 +927,10 @@ function texLite(kind,col){
  else if(kind==='marmol'){for(let i=0;i<14;i++){g.strokeStyle=lum(col)<.3?mix('#d6aa63',col,R()*.4):mix(col,'#7a7a80',.3+R()*.4);g.globalAlpha=.25+R()*.4;g.lineWidth=R()*2.5+.4;g.beginPath();let x=R()*N,y=0;g.moveTo(x,y);while(y<N){x+=R()*40-20;y+=R()*40;g.lineTo(x,y);}g.stroke();}g.globalAlpha=1;g.fillStyle=mix(col,'#000000',.12);g.fillRect(N/2-1,0,2,N);g.fillRect(0,N/2-1,N,2);}
  else if(kind==='hormigon'||kind==='micro'){for(let i=0;i<9000;i++){g.fillStyle=mix(col,R()>.5?'#000000':'#ffffff',R()*.12);g.fillRect(R()*N,R()*N,R()*3,R()*3);}}
  else if(kind==='hidraulico'){const t=N/4,a=mix(col,'#2f4b5c',.65),b=mix(col,'#b5523b',.45);for(let i=0;i<4;i++)for(let j=0;j<4;j++){const x=i*t,y=j*t;g.fillStyle=col;g.fillRect(x,y,t,t);g.fillStyle=a;g.beginPath();g.moveTo(x+t/2,y+6);g.lineTo(x+t-6,y+t/2);g.lineTo(x+t/2,y+t-6);g.lineTo(x+6,y+t/2);g.fill();g.fillStyle=b;g.beginPath();g.arc(x+t/2,y+t/2,t*.16,0,7);g.fill();g.fillStyle=a;[[0,0],[t,0],[0,t],[t,t]].forEach(([u,v])=>{g.beginPath();g.arc(x+u,y+v,t*.18,0,7);g.fill();});g.strokeStyle=mix(col,'#000000',.2);g.strokeRect(x,y,t,t);}}
+ else if(kind==='hgeo'){const t=N/4,W='#f3f1ec',dm=(cx,cy,h,c)=>{g.fillStyle=c;g.beginPath();g.moveTo(cx,cy-h);g.lineTo(cx+h,cy);g.lineTo(cx,cy+h);g.lineTo(cx-h,cy);g.fill();};
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++){const x=i*t,y=j*t,cx=x+t/2,cy=y+t/2;g.fillStyle=mix(col,'#ffffff',.06);g.fillRect(x,y,t,t);dm(cx,cy,t/2,W);dm(cx,cy,t*.4,col);dm(cx,cy,t*.3,W);dm(cx,cy,t*.2,col);g.fillStyle=W;g.fillRect(cx-t*.08,cy-t*.08,t*.16,t*.16);g.fillStyle=mix(col,'#ffffff',.55);g.fillRect(cx-t*.035,cy-t*.035,t*.07,t*.07);
+   g.strokeStyle=mix(W,'#000000',.25);g.lineWidth=1.5;g.strokeRect(x+.75,y+.75,t-1.5,t-1.5);}
+  for(let i=0;i<5000;i++){g.fillStyle=R()>.5?'rgba(0,0,0,.05)':'rgba(255,255,255,.05)';g.fillRect(R()*N,R()*N,2,2);}}
  else if(kind==='ceramica'){const tw=N/2,th=N/6;g.fillStyle=mix(col,'#000000',.16);for(let r=0;r<=6;r++)g.fillRect(0,r*th-1,N,2);for(let r=0;r<6;r++)for(let i=0;i<=2;i++)g.fillRect(i*tw+(r%2?tw/2:0)-1,r*th,2,th);}
  else if(kind==='azulejo'){const tw=N/4,th=N/8;for(let r=0;r<8;r++)for(let i=-1;i<4;i++){const x=i*tw+(r%2?tw/2:0);g.fillStyle=mix(col,'#000000',R()*.04);g.fillRect(x+2,r*th+2,tw-4,th-4);}g.fillStyle=mix(col,'#000000',.16);for(let r=0;r<=8;r++)g.fillRect(0,r*th-1.5,N,3);for(let r=0;r<8;r++)for(let i=0;i<=4;i++)g.fillRect(i*tw+(r%2?tw/2:0)-1.5,r*th,3,th);}
  else if(kind==='papel'){for(let i=0;i<16;i++){if(i%2){g.fillStyle=mix(col,'#ffffff',.25);g.fillRect(i*N/16,0,N/16,N);}}g.fillStyle=mix(col,'#000000',.1);for(let i=0;i<16;i++)g.fillRect(i*N/16,0,1,N);}
@@ -1027,7 +1031,7 @@ const WUV={marmol:3.2,hormigon:1.6,micro:1.6,veneer:1.2,tela:.45};
 function worldUV(g){g.updateMatrixWorld(true);const v=new THREE.Vector3(),n=new THREE.Vector3();g.traverse(me=>{if(!me.isMesh)return;const m=me.material,S=m&&m.userData&&m.userData.wuv;if(!S)return;const geo=me.geometry,pos=geo.attributes.position,nor=geo.attributes.normal,uv=geo.attributes.uv;if(!uv||!nor)return;const nm=new THREE.Matrix3().getNormalMatrix(me.matrixWorld);
  for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i).applyMatrix4(me.matrixWorld);n.fromBufferAttribute(nor,i).applyMatrix3(nm);const ax=Math.abs(n.x),ay=Math.abs(n.y),az=Math.abs(n.z);let a,b;if(ay>=ax&&ay>=az){a=v.x;b=v.z;}else if(ax>=az){a=v.z;b=v.y;}else{a=v.x;b=v.y;}uv.setXY(i,a/S,b/S);}uv.needsUpdate=true;});}
 
-const TILE0={porcelanico_t:2.4,ceramica:1.8,gf:2.4,az520v:.6,az520:.6,madera:2,vinilico:2,porcelanico:1.8,marmol:1.6,hormigon:2,hidraulico:.8,azulejo:.6,micro:2,papel:1.2};
+const TILE0={porcelanico_t:2.4,ceramica:1.8,gf:2.4,az520v:.6,az520:.6,madera:2,vinilico:2,porcelanico:1.8,marmol:1.6,hormigon:2,hidraulico:.8,hgeo:.8,azulejo:.6,micro:2,papel:1.2};
 const TILE=new Proxy(TILE0,{get:(t,k)=>k in t?t[k]:(typeof k==='string'&&k.startsWith('c_')?cerTile(k):undefined)});
 
 
@@ -2263,7 +2267,7 @@ function desglose(){
   rev.push([r.n,'Suelo',FLOORS[r.floor][0]+(r.fcn?' · '+r.fcn:''),r.fc,n2f(U.area),'m²',r.floor==='micro'||r.floor==='hormigon'?'—':n2f(U.area*(isHB(r)?1.15:1.1))+' m² (+'+(isHB(r)?15:10)+' %'+(isHB(r)?', espiga':'')+')']);
   const WZR=[];let wzA=0;for(const q of U.L){if(!q.wz)continue;for(const sd of Object.keys(q.wz)){if(!rSides(q).includes(sd))continue;for(const z of q.wz[sd]){const a=wzArea(q,sd,z);wzA+=a;const R0=wzRect(q,sd,z);WZR.push([r.n,'Pared '+SL[sd].split(' · ')[0]+' · '+cm(R0.y0)+'–'+cm(R0.y1)+' cm',WALLS[z.m][0],z.c,n2f(a),'m²',z.m==='pintura'?'≈ '+Math.max(1,Math.ceil(a*2/10))+' l (2 manos)':n2f(a*1.1)+' m² (+10 %)']);}}}const wb=Math.max(0,wa-wzA);
   rev.push([r.n,'Paredes',WALLS[r.wall][0]+(r.wcn?' · '+r.wcn:''),r.wc,n2f(wb),'m²',r.wall==='pintura'?'≈ '+Math.ceil(wb*2/10)+' l (2 manos)':n2f(wb*1.1)+' m² (+10 %)']);rev.push(...WZR);
-  if(!tiled){let zl=0;for(const q of U.L){if(!q.wz)continue;for(const sd of Object.keys(q.wz)){if(!rSides(q).includes(sd))continue;const segs=q.wz[sd].filter(z=>(z.y0||0)<.01&&z.m!=='pintura'&&z.m!=='papel').map(z=>{const R0=wzRect(q,sd,z);return[R0.u0,R0.u1];}).sort((a,b)=>a[0]-b[0]);let c=-1;for(const[a,b]of segs){const a2=Math.max(a,c);if(b>a2)zl+=b-a2;c=Math.max(c,b);}}}const ml=Math.max(0,U.per-dw-zl);if(ml>.05)rev.push([r.n,'Rodapié',(isCer(r.floor)||['porcelanico','marmol','hidraulico'].includes(r.floor))?'Rodapié cerámico':'Rodapié lacado blanco 7 cm','#ffffff',n2f(ml),'ml',n2f(ml*1.05)+' ml (+5 %)']);}
+  if(!tiled){let zl=0;for(const q of U.L){if(!q.wz)continue;for(const sd of Object.keys(q.wz)){if(!rSides(q).includes(sd))continue;const segs=q.wz[sd].filter(z=>(z.y0||0)<.01&&z.m!=='pintura'&&z.m!=='papel').map(z=>{const R0=wzRect(q,sd,z);return[R0.u0,R0.u1];}).sort((a,b)=>a[0]-b[0]);let c=-1;for(const[a,b]of segs){const a2=Math.max(a,c);if(b>a2)zl+=b-a2;c=Math.max(c,b);}}}const ml=Math.max(0,U.per-dw-zl);if(ml>.05)rev.push([r.n,'Rodapié',(isCer(r.floor)||['porcelanico','marmol','hidraulico','hgeo'].includes(r.floor))?'Rodapié cerámico':'Rodapié lacado blanco 7 cm','#ffffff',n2f(ml),'ml',n2f(ml*1.05)+' ml (+5 %)']);}
   const ca=U.area;rev.push([r.n,'Techo','Pintura'+(r.ft?' (falso techo)':''),'#ffffff',n2f(ca),'m²','≈ '+Math.ceil(ca*2/10)+' l (2 manos)']);}
  const bzr=S.objs.filter(o=>o.bz).map(o=>[o.n,o.code||'—',nm(roomOf(o)),cm(o.w)+'×'+cm(o.d)+'×'+cm(o.h),bathText(o)]);if(bzr.length)secs.push({id:'bzq',g:'Fontanería',t:'Equipamiento de baño',cols:['Elemento','Código','Estancia','Medidas (cm)','Acabado'],rows:bzr});
  const dzr=S.objs.filter(o=>o.dz).map(o=>[o.n,o.ref||'—',nm(roomOf(o)),(o.t==='dzt'&&o.sh==='round'?'Ø'+cm(o.w):cm(o.w)+'×'+cm(o.d))+'×'+cm(o.h),dzText(o)+(o.note?' · '+o.note:'')]);if(dzr.length)secs.push({id:'dzm',g:'Mobiliario',t:'Mobiliario de comedor y salón',cols:['Elemento','Ref.','Estancia','Medidas (cm)','Acabados'],rows:dzr});
@@ -4164,7 +4168,7 @@ Estancias: ${JSON.stringify(rooms)}
 Suelos posibles (clave: nombre): ${JSON.stringify(Object.fromEntries(Object.entries(FLOORS).map(([k,v])=>[k,v[0]])))}
 Paredes posibles: ${JSON.stringify(Object.fromEntries(Object.entries(WALLS).map(([k,v])=>[k,v[0]])))}
 Carta de pintura (nombre: hex): ${JSON.stringify(Object.fromEntries(PAINTF()))}
-Reglas: en cocina, baño, aseo y lavadero usa suelo porcelanico, hidraulico o marmol y pared ceramica, azulejo o micro (zona húmeda). En el resto la pared suele ser pintura con un color de la carta. tono_suelo y color_pared en hex #rrggbb. Cada consejo, una frase corta y concreta sobre mobiliario, iluminación o textiles.${extra?' Petición del cliente: '+String(extra).slice(0,300):''}
+Reglas: en cocina, baño, aseo y lavadero usa suelo porcelanico, hidraulico, hgeo o marmol y pared ceramica, azulejo o micro (zona húmeda). En el resto la pared suele ser pintura con un color de la carta. tono_suelo y color_pared en hex #rrggbb. Cada consejo, una frase corta y concreta sobre mobiliario, iluminación o textiles.${extra?' Petición del cliente: '+String(extra).slice(0,300):''}
 Responde SOLO con JSON válido, sin texto alrededor, con esta forma:
 {"propuestas":[{"nombre":"","estilo":"dos frases","claves":["","",""],"estancias":[{"id":0,"suelo":"clave","tono_suelo":"#rrggbb","pared":"clave","color_pared":"#rrggbb","nombre_color":"","consejo":""}]}]}`;
  try{const opts={modelTier:'default',cache:false};if(img&&lim&&lim.images)opts.images=[img];const out=await SAMPLE(prompt,opts),t=String(out&&out.text||''),j=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));
@@ -4679,7 +4683,7 @@ function presClick(e){const b=e.target.closest('[data-pr]');if(!b)return;const a
  if(a==='view'){setView(view==='3d'?'2d':'3d');setTimeout(()=>{window.dispatchEvent(new Event('resize'));presUI();},60);return;}
  if(a==='fin'){PRES.fin=!PRES.fin;presUI();return;}
  if(a==='imgs'){openGal(S.pid);return;}}
-const PFL=['madera','porcelanico','marmol','hormigon','vinilico','hidraulico'],PWL=['pintura','ceramica','azulejo','micro','papel'];
+const PFL=['madera','porcelanico','marmol','hormigon','vinilico','hidraulico','hgeo'],PWL=['pintura','ceramica','azulejo','micro','papel'];
 function presTones(kind,isWall){if(isWall&&kind==='pintura')return PAINTF().slice(0,18);const t=TONES[kind];return(t&&t.length)?t:[[(isWall?WALLS:FLOORS)[kind][0],(isWall?WALLS:FLOORS)[kind][1]]];}
 function presFin(){let p=$('#presFin');if(!PRES||!PRES.fin){if(p)p.remove();return;}if(!p){p=document.createElement('div');p.id='presFin';document.body.appendChild(p);p.addEventListener('click',presFinClick);}
  const r=RM(PRES.room)||CUR()||S.rooms[0];if(!r){p.innerHTML='';return;}PRES.room=r.id;
