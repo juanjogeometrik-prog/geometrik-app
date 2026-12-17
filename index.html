@@ -27,6 +27,7 @@ button{cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .pano{width:100%;border-radius:10px;overflow:hidden;background:#111;cursor:grab}.pano canvas{display:block}
 .gdbar .lzdir{display:inline-flex;gap:4px}.gdbar .lzdir .btn{min-width:38px;padding-left:8px;padding-right:8px;font-size:17px}
+.plfig{margin:10px 0;border:1px solid var(--line,#e5e1d8);border-radius:10px;overflow:hidden;background:#fff}.plfig svg{display:block;width:100%;height:auto}.plfig{cursor:zoom-in}#plzoom{position:fixed;inset:0;z-index:9999;background:rgba(20,20,20,.55);display:flex;align-items:center;justify-content:center;padding:16px}#plzoom .plzb{background:#fff;border-radius:12px;max-width:1100px;width:100%;max-height:100%;overflow:auto;padding:10px;position:relative}#plzoom svg{width:100%;height:auto;display:block}#plzoom [data-plz]{position:sticky;top:0;float:right;z-index:2}
 </style>
 </head>
 <body>
@@ -2262,7 +2263,8 @@ function desglose(){
  const ft=S.rooms.filter(r=>r.ft).map(r=>[r.n,n2f(RA(r)),n2f(2*(r.w+r.l)),cm(r.ft),cm(r.h)]);
  if(ft.length)secs.push({id:'ft',g:'Pladur',t:'Falsos techos',cols:['Estancia','Superficie (m²)','Perímetro (m)','Altura libre (cm)','Altura forjado (cm)'],rows:ft,tot:['Total',n2f(S.rooms.reduce((s,r)=>s+(r.ft?RA(r):0),0)),'','','']});
  {const PL=pladurCalc();if(PL.sys.length){secs.push({id:'plsys',g:'Pladur',t:'Sistemas de pladur',cols:['Sistema','Estancia','Largo (m)','Alto (m)','Superficie (m²)','Placa'],rows:PL.sys});
-  secs.push({id:'plmat',g:'Pladur',t:'Materiales de pladur (placa '+String(plCfg().esp).replace('.',',')+' mm)',cols:['Material','Uso','Cantidad','Ud.','A pedir'],rows:PL.mats});}}
+  secs.push({id:'plmat',g:'Pladur',t:'Materiales de pladur (placa '+String(plCfg().esp).replace('.',',')+' mm)',cols:['Material','Uso','Cantidad','Ud.','A pedir'],rows:PL.mats});
+  if(PL.geo.length)secs.push({id:'plplan',g:'Pladur',t:'Planos de pladur: estructura y placas',cols:['Plano','Estancia','Superficie (m²)'],rows:PL.geo.map(G=>[G.k==='c'?'Falso techo (planta)':G.title.split(' · ')[0]+' (alzado)',G.nm,n2f(G.A)]),figs:PL.geo.map(G=>G.k==='c'?plCeilSVG(G):plWallSVG(G))});}}
  const rev=[];for(const U of units()){const r=Object.assign({},U.r,{n:U.n}),near=ops.filter(o=>U.L.some(q=>{const b=rb(q);return o.x>b.x0-.3&&o.x<b.x1+.3&&o.z>b.z0-.3&&o.z<b.z1+.3;})),oa=near.reduce((s,o)=>s+o.w*Math.min(o.h,(r.ft||r.h)-(o.e||0)),0),Hw=r.ft||r.h,wa=Math.max(0,U.per*Hw-oa),tiled=isCer(r.wall)||['ceramica','azulejo','micro','gf','az520v','az520'].includes(r.wall),dw=near.filter(o=>o.t==='door'||o.t==='opening').reduce((s,o)=>s+o.w,0);
   rev.push([r.n,'Suelo',FLOORS[r.floor][0]+(r.fcn?' · '+r.fcn:''),r.fc,n2f(U.area),'m²',r.floor==='micro'||r.floor==='hormigon'?'—':n2f(U.area*(isHB(r)?1.15:1.1))+' m² (+'+(isHB(r)?15:10)+' %'+(isHB(r)?', espiga':'')+')']);
   const WZR=[];let wzA=0;for(const q of U.L){if(!q.wz)continue;for(const sd of Object.keys(q.wz)){if(!rSides(q).includes(sd))continue;for(const z of q.wz[sd]){const a=wzArea(q,sd,z);wzA+=a;const R0=wzRect(q,sd,z);WZR.push([r.n,'Pared '+SL[sd].split(' · ')[0]+' · '+cm(R0.y0)+'–'+cm(R0.y1)+' cm',WALLS[z.m][0],z.c,n2f(a),'m²',z.m==='pintura'?'≈ '+Math.max(1,Math.ceil(a*2/10))+' l (2 manos)':n2f(a*1.1)+' m² (+10 %)']);}}}const wb=Math.max(0,wa-wzA);
@@ -2309,7 +2311,7 @@ function renderBudget(){if(!S)return;const secs=desgloseAll(),el=$('#t-bud');if(
  el.innerHTML=`<p class="note" style="margin-top:0">Mediciones sin precios para enviar a cada industrial. Marca los apartados y exporta.</p>
  <div class="btns" style="margin:8px 0 12px"><button class="btn pri" id="dsPdf">PDF</button><button class="btn" id="dsCsv">CSV (Excel)</button><button class="btn" id="dsCopy">Copiar texto</button></div>
  ${secs.map(s=>`<div class="dsec"><label class="tog dh"><input type="checkbox" data-ds="${s.id}" ${DSEL[s.id]?'checked':''}> <span><b>${esc(s.t)}</b><small>${esc(s.g)}</small></span></label>
-  <div class="scroll"><table class="dt"><thead><tr>${s.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${s.rows.map(r=>`<tr>${r.map(c=>`<td>${String(c).startsWith('#')&&String(c).length===7?`<span class="dot" style="background:${esc(c)}"></span>`:''}${esc(c)}</td>`).join('')}</tr>`).join('')}${s.tot?`<tr class="tot">${s.tot.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`:''}</tbody></table></div></div>`).join('')}`;
+  <div class="scroll"><table class="dt"><thead><tr>${s.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${s.rows.map(r=>`<tr>${r.map(c=>`<td>${String(c).startsWith('#')&&String(c).length===7?`<span class="dot" style="background:${esc(c)}"></span>`:''}${esc(c)}</td>`).join('')}</tr>`).join('')}${s.tot?`<tr class="tot">${s.tot.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`:''}</tbody></table></div>${(s.figs||[]).map(f=>`<div class="plfig">${f}</div>`).join('')}</div>`).join('')}`;
  $$('#t-bud [data-ds]').forEach(i=>i.onchange=e=>{DSEL[e.target.dataset.ds]=e.target.checked;});
  const chosen=()=>secs.filter(s=>DSEL[s.id]);
  $('#dsCsv').onclick=async()=>{const rows=[];for(const s of chosen()){rows.push([s.g+' · '+s.t]);rows.push(s.cols);s.rows.forEach(r=>rows.push(r));if(s.tot)rows.push(s.tot);rows.push([]);}
@@ -2328,7 +2330,8 @@ async function desglosePDF(secs){if(!secs.length)return toast('Marca al menos un
  info.forEach((r,i)=>{doc.text(r[0],14,y+6+i*4.4);doc.text(r[1],W-14,y+6+i*4.4,{align:'right'});});y+=6+info.length*4.4+4;doc.setTextColor(0);
  for(const s of secs){if(y>260){doc.addPage();y=16;}doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text(s.t,14,y);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(110);doc.text('Gremio: '+s.g,W-14,y,{align:'right'});doc.setTextColor(0);
   doc.autoTable({startY:y+2,head:[s.cols],body:s.rows.concat(s.tot?[s.tot]:[]),theme:'grid',styles:{fontSize:7.5,cellPadding:1.4,lineColor:[180,180,180],lineWidth:.15,textColor:20},headStyles:{fillColor:[239,231,216],textColor:[31,30,28],fontStyle:'bold'},alternateRowStyles:{fillColor:[252,250,245]},margin:{left:14,right:14},
-   didParseCell:d=>{if(s.tot&&d.section==='body'&&d.row.index===s.rows.length)d.cell.styles.fontStyle='bold';}});y=doc.lastAutoTable.finalY+9;}
+   didParseCell:d=>{if(s.tot&&d.section==='body'&&d.row.index===s.rows.length)d.cell.styles.fontStyle='bold';}});y=doc.lastAutoTable.finalY+9;
+  for(const f of(s.figs||[])){const m=/viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(f),fw=182,fh=m?fw*m[2]/m[1]:100;if(y+fh>282){doc.addPage();y=16;}try{doc.addImage(await svgPng(f,1860),'PNG',14,y,fw,fh);}catch(e){}y+=fh+6;}}
  const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(7);doc.setTextColor(120);doc.text([STU.stu,STU.l1].filter(Boolean).join(' · ')+(P.exp?' · Exp. '+P.exp:''),14,290);doc.text(i+' / '+n,W-14,290,{align:'right'});}
  await saveFile(fileBase()+'.pdf',doc.output('blob'));}
 
@@ -5163,7 +5166,7 @@ async function skStart(src,box){const im=await skLoad(src);SK.im=im;SK.sens='nor
 const WETR=['Cocina','Baño','Aseo','Lavadero'];
 const isWetR=r=>!!r&&WETR.includes(r.ty||rtype(r.n));
 function plCfg(){S.plad=Object.assign({esp:15,capas:1,lana:true},S.plad||{});return S.plad;}
-function pladurCalc(){const C=plCfg(),N=C.capas,E=String(C.esp).replace('.',','),sys=[],acc={};
+function pladurCalc(){const C=plCfg(),N=C.capas,E=String(C.esp).replace('.',','),sys=[],acc={},geo=[];
  const add=(k,uso,q,ud,pack,packN)=>{if(!(q>0))return;const key=k+'|'+uso;const a=acc[key]||(acc[key]={k,uso,q:0,ud,pack,packN});a.q+=q;};
  const placa=(m2,wet,uso)=>add(wet?`Placa hidrófuga H1 (verde) ${E} mm`:`Placa estándar A ${E} mm`,uso,m2*1.05,'m²',3,'placas 1200×2500');
  const juntas=(m2,uso)=>{add('Pasta de juntas',uso,m2*.4,'kg',20,'sacos 20 kg');add('Cinta de juntas de papel',uso,m2*1.5,'ml',150,'rollos 150 m');};
@@ -5180,24 +5183,73 @@ function pladurCalc(){const C=plCfg(),N=C.capas,E=String(C.esp).replace('.',',')
   add('Canal 48 mm',uso,2*L*1.05,'ml',3,'barras 3 m');add('Montante 48 mm',uso,nM*H,'ml',H>3?3.6:3,H>3?'barras 3,6 m':'barras 3 m');
   add('Banda estanca bajo perfil',uso,2*L+2*H,'ml',30,'rollos 30 m');add('Fijación de canal (taco + tornillo)',uso,Math.ceil(2*L/.6),'ud',100,'cajas 100');
   add(`Tornillo placa-perfil ${N>1?'3,5×35':'3,5×25'}`,uso,A*2*N*15,'ud',1000,'cajas 1000');juntas(A*2,uso);if(C.lana)add('Lana mineral 45 mm',uso,A*1.05,'m²',0,'');
+  {const hs=on.map(o=>{const u=((o.x-g.p0[0])*dx+(o.z-g.p0[1])*dz)/LL,y0=o.t==='window'?(o.e!=null?o.e:.9):0;return{u0:Math.max(0,u-o.w/2),u1:Math.min(L,u+o.w/2),y0,y1:Math.min(H,y0+o.h),n:o.t==='window'?'ventana':'puerta'};});
+   const ms=[];for(let u=0;u<L-.05;u+=.6)ms.push(u);ms.push(L);for(const h of hs)for(const u of[h.u0,h.u1]){if(!(u>.03&&u<L-.03))continue;const i=ms.findIndex(m=>Math.abs(m-u)<.1&&m>0&&m<L);if(i>=0)ms[i]=u;else ms.push(u);}ms.sort((a,b)=>a-b);
+   geo.push({k:'w',title:'Tabique de pladur · '+nm,sub:'Alzado de estructura y placas · montantes 48 mm cada 60 cm · '+N+' placa'+(N>1?'s':'')+' por cara',L,H,A,holes:hs,ms,faces:2,canal:2*L-hs.filter(h=>h.y0<.02).reduce((s,h)=>s+h.u1-h.u0,0),lana:1,ptype:faces.some(r=>isWetR(r))?'hidrófuga en '+faces.filter(r=>isWetR(r)).map(r=>r.n).join(', '):'estándar',nm});}
   sys.push(['Tabique de pladur 48 mm, '+N+' placa'+(N>1?'s':'')+' por cara',nm,n2f(L),n2f(H),n2f(A),faces.map(r=>isWetR(r)?'Hidrófuga':'Estándar').join(' + ')]);}
  // 2) falsos techos continuos
  for(const r of S.rooms){if(!r.ft)continue;const A=RA(r),P=(()=>{const q=quad(r);let p=0;for(let i=0;i<q.length;i++){const a=q[i],b=q[(i+1)%q.length];p+=Math.hypot(b[0]-a[0],b[1]-a[1]);}return p;})(),wet=isWetR(r),uso='Techos',sp=wet?.4:.5,mae=A/sp*1.05;
   placa(A*N,wet,uso);add('Perfil perimetral (angular)',uso,P*1.05,'ml',3,'barras 3 m');add('Maestra TC-47',uso,mae,'ml',3,'barras 3 m');add('Cuelgue (horquilla + varilla + anclaje)',uso,Math.ceil(mae/1.0),'ud',100,'cajas 100');
   add('Tornillo placa-perfil 3,5×25',uso,A*N*17,'ud',1000,'cajas 1000');juntas(A,uso);
+  geo.push({k:'c',title:'Falso techo · '+r.n,sub:'Planta de estructura y placas · maestras cada '+Math.round(sp*100)+' cm · '+N+' placa'+(N>1?'s':''),poly:quad(r),A,P,mae,sp,h:r.ft,ptype:wet?'hidrófuga':'estándar',nm:r.n});
   sys.push(['Falso techo continuo, maestras cada '+Math.round(sp*100)+' cm',r.n,'—','—',n2f(A),wet?'Hidrófuga':'Estándar']);}
  // 3) trasdosados autoportantes
  for(const o of S.objs.filter(o=>o.t==='tras')){const r=roomOf(o),L=o.w,H=o.h||(r?r.h:2.6),A=L*H,wet=isWetR(r),uso='Trasdosados';
   placa(A*N,wet,uso);add('Canal 48 mm',uso,2*L*1.05,'ml',3,'barras 3 m');add('Montante 48 mm',uso,(Math.ceil(L/.6)+1)*H,'ml',H>3?3.6:3,H>3?'barras 3,6 m':'barras 3 m');add('Banda estanca bajo perfil',uso,2*L+2*H,'ml',30,'rollos 30 m');
   add(`Tornillo placa-perfil ${N>1?'3,5×35':'3,5×25'}`,uso,A*N*15,'ud',1000,'cajas 1000');juntas(A,uso);if(C.lana)add('Lana mineral 45 mm',uso,A*1.05,'m²',0,'');
+  {const hs=o.nw>0?[{u0:L/2+(o.nx||0)-o.nw/2,u1:L/2+(o.nx||0)+o.nw/2,y0:o.ne,y1:o.ne+o.nh,n:'hornacina'}]:[];const ms=[];for(let u=0;u<L-.05;u+=.6)ms.push(u);ms.push(L);for(const h of hs)for(const u of[h.u0,h.u1]){if(!(u>.03&&u<L-.03))continue;const i=ms.findIndex(m=>Math.abs(m-u)<.1&&m>0&&m<L);if(i>=0)ms[i]=u;else ms.push(u);}ms.sort((a,b)=>a-b);
+   geo.push({k:'w',title:'Trasdosado de pladur · '+(r?r.n:'—'),sub:'Alzado de estructura y placas · montantes 48 mm cada 60 cm · '+N+' placa'+(N>1?'s':''),L,H,A:Math.max(0,A-(hs[0]?0:0)),holes:hs,ms,faces:1,canal:2*L,lana:1,ptype:wet?'hidrófuga':'estándar',nm:r?r.n:'—'});}
   sys.push(['Trasdosado autoportante 48 mm',r?r.n:'—',n2f(L),n2f(H),n2f(A),wet?'Hidrófuga':'Estándar']);}
  const fmt=(q,ud)=>ud==='ud'?Math.ceil(q).toLocaleString('es-ES'):n2f(q);
  const mats=Object.values(acc).sort((a,b)=>a.uso.localeCompare(b.uso)||a.k.localeCompare(b.k)).map(a=>[a.k,a.uso,fmt(a.q,a.ud),a.ud,a.pack?Math.ceil(a.q/a.pack)+' '+a.packN:(a.ud==='m²'?n2f(a.q):'—')]);
- return{sys,mats};}
+ return{sys,mats,geo};}
 function pladurPanel(){const C=plCfg();return`<h4>Pladur</h4><p class="note" style="margin-top:0">Para el desglose de materiales de tabiques, techos y trasdosados. En baños, aseos, cocinas y lavaderos se pone placa hidrófuga (verde) sola.</p>
  <div class="row"><label class="f">Espesor de placa<select data-pl="esp">${[12.5,15,18].map(v=>`<option value="${v}"${+C.esp===v?' selected':''}>${String(v).replace('.',',')} mm</option>`).join('')}</select></label><label class="f">Placas por cara<select data-pl="capas"><option value="1"${C.capas==1?' selected':''}>1 placa</option><option value="2"${C.capas==2?' selected':''}>2 placas</option></select></label></div>
  <label class="tog"><input type="checkbox" data-pl="lana"${C.lana?' checked':''}> Lana mineral dentro de tabiques y trasdosados</label>`;}
 document.addEventListener('change',e=>{const t=e.target.closest&&e.target.closest('[data-pl]');if(!t)return;const C=plCfg(),k=t.dataset.pl;C[k]=k==='lana'?t.checked:+t.value;commit();toast('Pladur: '+(k==='esp'?'placa de '+String(C.esp).replace('.',',')+' mm':k==='capas'?C.capas+' placa'+(C.capas>1?'s':'')+' por cara':(C.lana?'con':'sin')+' lana mineral'));});
+/* ---- Planos de Pladur: estructura y despiece de placas ---- */
+function plSum(x,y,rows){return rows.map(([k,v],i)=>`<text x="${x}" y="${y+i*44}" font-size="13" fill="#6b6f74">${esc(k)}</text><text x="${x}" y="${y+i*44+20}" font-size="18" font-weight="700" fill="#1f1e1c">${esc(v)}</text>`).join('');}
+function plWallSVG(G){const C=plCfg(),N=C.capas,L=G.L,H=G.H,DW=560,sc=Math.min(DW/L,320/H),w=L*sc,h=H*sc,X0=50,Y0=84,VW=930,VH=Math.max(h+Y0+80,G.faces*0+380);
+ const X=u=>X0+u*sc,Y=y=>Y0+h-y*sc;let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VW} ${VH}" font-family="Helvetica,Arial,sans-serif"><rect width="${VW}" height="${VH}" fill="#fff"/>`;
+ s+=`<text x="${X0}" y="22" font-size="15" font-weight="700" fill="#1f1e1c">${esc(G.title)}</text><text x="${X0}" y="38" font-size="11" fill="#6b6f74">${esc(G.sub)}</text>`;
+ // placas (columnas de 1,20 y filas de 2,50)
+ let np=0;const rowsY=[];for(let y=0;y<H-.01;y+=2.5)rowsY.push([y,Math.min(H,y+2.5)]);
+ for(let k=0;k*1.2<L-.01;k++){const a=k*1.2,b=Math.min(L,a+1.2);for(const[y0,y1]of rowsY){np++;s+=`<rect x="${X(a)+1.5}" y="${Y(y1)+1.5}" width="${(b-a)*sc-3}" height="${(y1-y0)*sc-3}" fill="#f6f4ef" stroke="#c9c4ba" stroke-width="1" stroke-dasharray="4 3"/>`;
+  if((b-a)*sc>46&&(y1-y0)*sc>34&&!G.holes.some(o=>(a+b)/2>o.u0&&(a+b)/2<o.u1&&(y0+y1)/2>o.y0&&(y0+y1)/2<o.y1)){const cy=(Y(y1)+Y(y0))/2;s+=`<rect x="${(X(a)+X(b))/2-34}" y="${cy-11}" width="68" height="22" rx="11" fill="#fff" stroke="#c9c4ba"/><text x="${(X(a)+X(b))/2}" y="${cy+4}" font-size="11" text-anchor="middle" fill="#55595e">placa ${np}</text>`;}}}
+ // huecos
+ for(const o of G.holes){s+=`<rect x="${X(o.u0)}" y="${Y(o.y1)}" width="${(o.u1-o.u0)*sc}" height="${(o.y1-o.y0)*sc}" fill="#fff" stroke="#8a8f94" stroke-width="1.2"/><line x1="${X(o.u0)}" y1="${Y(o.y1)}" x2="${X(o.u1)}" y2="${Y(o.y0)}" stroke="#c4c7ca"/><line x1="${X(o.u1)}" y1="${Y(o.y1)}" x2="${X(o.u0)}" y2="${Y(o.y0)}" stroke="#c4c7ca"/><text x="${(X(o.u0)+X(o.u1))/2}" y="${(Y(o.y1)+Y(o.y0))/2+4}" font-size="10.5" text-anchor="middle" fill="#55595e" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(o.n)}</text>`;
+  if(o.y0>.02)s+=`<line x1="${X(o.u0)}" y1="${Y(o.y1)}" x2="${X(o.u1)}" y2="${Y(o.y1)}" stroke="#2b3035" stroke-width="4"/><line x1="${X(o.u0)}" y1="${Y(o.y0)}" x2="${X(o.u1)}" y2="${Y(o.y0)}" stroke="#2b3035" stroke-width="4"/>`;else s+=`<line x1="${X(o.u0)}" y1="${Y(o.y1)}" x2="${X(o.u1)}" y2="${Y(o.y1)}" stroke="#2b3035" stroke-width="4"/>`;}
+ // montantes
+ G.ms.forEach((u,i)=>{const hl=G.holes.find(o=>u>o.u0+.01&&u<o.u1-.01);if(hl){if(hl.y0>.02)s+=`<line x1="${X(u)}" y1="${Y(hl.y0)}" x2="${X(u)}" y2="${Y(0)}" stroke="#5ccbdc" stroke-width="5"/>`;if(hl.y1<H-.02)s+=`<line x1="${X(u)}" y1="${Y(H)}" x2="${X(u)}" y2="${Y(hl.y1)}" stroke="#5ccbdc" stroke-width="5"/>`;}else s+=`<line x1="${X(u)}" y1="${Y(H)}" x2="${X(u)}" y2="${Y(0)}" stroke="#5ccbdc" stroke-width="5"/>`;
+  s+=`<text x="${X(u)}" y="${Y(0)+20}" font-size="11.5" font-weight="700" text-anchor="middle" fill="#1f1e1c">${i+1}</text>`;});
+ // canales
+ s+=`<rect x="${X(0)-3}" y="${Y(H)-5}" width="${w+6}" height="7" fill="#2b3035"/>`;
+ const dr=G.holes.filter(o=>o.y0<.02);let c0=0;for(const o of [...dr].sort((a,b)=>a.u0-b.u0)){if(o.u0>c0)s+=`<rect x="${X(c0)-3}" y="${Y(0)-2}" width="${(o.u0-c0)*sc+3}" height="7" fill="#2b3035"/>`;c0=o.u1;}if(c0<L)s+=`<rect x="${X(c0)}" y="${Y(0)-2}" width="${(L-c0)*sc+3}" height="7" fill="#2b3035"/>`;
+ // cotas
+ const dim=(x1,y1,x2,y2,t,vert)=>vert?`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#1f1e1c"/><line x1="${x1-6}" y1="${y1}" x2="${x1+6}" y2="${y1}" stroke="#1f1e1c"/><line x1="${x1-6}" y1="${y2}" x2="${x1+6}" y2="${y2}" stroke="#1f1e1c"/><text transform="translate(${x1-10},${(y1+y2)/2}) rotate(-90)" font-size="14" font-weight="700" text-anchor="middle" fill="#1f1e1c">${t}</text>`:`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#1f1e1c"/><line x1="${x1}" y1="${y1-6}" x2="${x1}" y2="${y1+6}" stroke="#1f1e1c"/><line x1="${x2}" y1="${y1-6}" x2="${x2}" y2="${y1+6}" stroke="#1f1e1c"/><text x="${(x1+x2)/2}" y="${y1-6}" font-size="14" font-weight="700" text-anchor="middle" fill="#1f1e1c">${t}</text>`;
+ s+=dim(X(0),Y(H)-18,X(L),Y(H)-18,n2f(L)+' m');s+=dim(X0-22,Y(H),X0-22,Y(0),n2f(H)+' m',true);
+ if(L>.65)s+=`<line x1="${X(0)}" y1="${Y(0)+34}" x2="${X(.6)}" y2="${Y(0)+34}" stroke="#1f1e1c"/><line x1="${X(.6)}" y1="${Y(0)+28}" x2="${X(.6)}" y2="${Y(0)+40}" stroke="#1f1e1c"/><text x="${X(.3)}" y="${Y(0)+50}" font-size="11" text-anchor="middle" fill="#55595e">60 cm</text>`;
+ const ly=Y(0)+50;s+=`<rect x="${X0+110}" y="${ly-9}" width="22" height="9" fill="#5ccbdc"/><text x="${X0+138}" y="${ly}" font-size="11" fill="#55595e">montante</text><rect x="${X0+210}" y="${ly-9}" width="22" height="9" fill="#2b3035"/><text x="${X0+238}" y="${ly}" font-size="11" fill="#55595e">canal</text><rect x="${X0+290}" y="${ly-10}" width="14" height="11" fill="#f6f4ef" stroke="#c9c4ba" stroke-dasharray="3 2"/><text x="${X0+310}" y="${ly}" font-size="11" fill="#55595e">placa 1,20 × 2,50 · ${String(C.esp).replace('.',',')} mm</text>`;
+ const sx=X0+Math.max(w,420)+50,F=G.faces,pb=Math.ceil(G.A*F*N/3),pl=pb+Math.max(1,Math.ceil(pb*.1)),hn=G.holes.some(o=>o.n!=='hornacina');
+ s+=`<text x="${sx}" y="70" font-size="17" font-weight="700" fill="#1f1e1c">Cálculo</text>`+plSum(sx,100,[['Superficie por cara',n2f(L)+' × '+n2f(H)+(hn?' − huecos':'')+' = '+n2f(G.A)+' m²'],[F>1?'Total, dos caras':'Total, una cara',n2f(G.A*F)+' m²'+(N>1?' × 2 placas':'')],['Placas de 3 m² ('+G.ptype+')','≈ '+pb+' + margen = '+pl],['Canal, suelo y techo',n2f(G.canal)+' m'],['Montantes cada 60 cm',G.ms.length+' de '+n2f(H)+' m'],['Lana mineral',C.lana&&G.lana?n2f(G.A)+' m²':'—']]);
+ return s.replace(`viewBox="0 0 ${VW} ${VH}"`,`viewBox="0 0 ${VW} ${Math.max(VH,100+6*44+20)}"`)+'</svg>';}
+function plCeilSVG(G){const q=G.poly,xs=q.map(p=>p[0]),zs=q.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs),W=x1-x0,D=z1-z0,sc=Math.min(520/W,320/D),X0=60,Y0=88,VW=930,VH=Math.max(D*sc+Y0+80,390);
+ const X=x=>X0+(x-x0)*sc,Y=z=>Y0+(z-z0)*sc,along=W>=D,sp=G.sp,id='c'+Math.random().toString(36).slice(2,7);
+ let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VW} ${VH}" font-family="Helvetica,Arial,sans-serif"><rect width="${VW}" height="${VH}" fill="#fff"/><defs><clipPath id="${id}"><polygon points="${q.map(p=>X(p[0])+','+Y(p[1])).join(' ')}"/></clipPath></defs>`;
+ s+=`<text x="${X0}" y="22" font-size="15" font-weight="700" fill="#1f1e1c">${esc(G.title)}</text><text x="${X0}" y="38" font-size="11" fill="#6b6f74">${esc(G.sub)}</text><g clip-path="url(#${id})">`;
+ // placas 1,20 × 2,50 trabadas, lado largo perpendicular a las maestras
+ const pw=1.2,pl=2.5;let row=0;
+ if(along){for(let x=x0;x<x1;x+=pw,row++){const off=row%2?pl/2:0;for(let z=z0-off;z<z1;z+=pl)s+=`<rect x="${X(x)+1}" y="${Y(z)+1}" width="${pw*sc-2}" height="${pl*sc-2}" fill="#f6f4ef" stroke="#c9c4ba" stroke-dasharray="4 3"/>`;}
+  for(let z=z0+sp/2;z<z1;z+=sp){s+=`<line x1="${X(x0)}" y1="${Y(z)}" x2="${X(x1)}" y2="${Y(z)}" stroke="#5ccbdc" stroke-width="4"/>`;for(let x=x0+.3;x<x1;x+=1)s+=`<circle cx="${X(x)}" cy="${Y(z)}" r="4" fill="#e07b39"/>`;}}
+ else{for(let z=z0;z<z1;z+=pw,row++){const off=row%2?pl/2:0;for(let x=x0-off;x<x1;x+=pl)s+=`<rect x="${X(x)+1}" y="${Y(z)+1}" width="${pl*sc-2}" height="${pw*sc-2}" fill="#f6f4ef" stroke="#c9c4ba" stroke-dasharray="4 3"/>`;}
+  for(let x=x0+sp/2;x<x1;x+=sp){s+=`<line x1="${X(x)}" y1="${Y(z0)}" x2="${X(x)}" y2="${Y(z1)}" stroke="#5ccbdc" stroke-width="4"/>`;for(let z=z0+.3;z<z1;z+=1)s+=`<circle cx="${X(x)}" cy="${Y(z)}" r="4" fill="#e07b39"/>`;}}
+ s+=`</g><polygon points="${q.map(p=>X(p[0])+','+Y(p[1])).join(' ')}" fill="none" stroke="#2b3035" stroke-width="6"/>`;
+ s+=`<line x1="${X(x0)}" y1="${Y0-14}" x2="${X(x1)}" y2="${Y0-14}" stroke="#1f1e1c"/><text x="${(X(x0)+X(x1))/2}" y="${Y0-20}" font-size="14" font-weight="700" text-anchor="middle">${n2f(W)} m</text><line x1="${X0-20}" y1="${Y(z0)}" x2="${X0-20}" y2="${Y(z1)}" stroke="#1f1e1c"/><text transform="translate(${X0-28},${(Y(z0)+Y(z1))/2}) rotate(-90)" font-size="14" font-weight="700" text-anchor="middle">${n2f(D)} m</text>`;
+ const ly=Y(z1)+34;s+=`<rect x="${X0}" y="${ly-9}" width="22" height="8" fill="#5ccbdc"/><text x="${X0+28}" y="${ly}" font-size="11" fill="#55595e">maestra TC-47 cada ${Math.round(sp*100)} cm</text><circle cx="${X0+220}" cy="${ly-4}" r="4" fill="#e07b39"/><text x="${X0+230}" y="${ly}" font-size="11" fill="#55595e">cuelgue</text><rect x="${X0+290}" y="${ly-9}" width="22" height="8" fill="#2b3035"/><text x="${X0+318}" y="${ly}" font-size="11" fill="#55595e">perfil perimetral</text><rect x="${X0+420}" y="${ly-10}" width="14" height="11" fill="#f6f4ef" stroke="#c9c4ba" stroke-dasharray="3 2"/><text x="${X0+440}" y="${ly}" font-size="11" fill="#55595e">placa 1,20 × 2,50</text>`;
+ const sx=X0+Math.max(W*sc,470)+40,N=plCfg().capas;
+ s+=`<text x="${sx}" y="70" font-size="17" font-weight="700" fill="#1f1e1c">Cálculo</text>`+plSum(sx,100,[['Superficie de techo',n2f(G.A)+' m²'],['Placas de 3 m² ('+G.ptype+')','≈ '+Math.ceil(G.A*N/3)+' + margen = '+(Math.ceil(G.A*N/3)+Math.max(1,Math.ceil(G.A*N/30)))],['Perfil perimetral',n2f(G.P)+' m'],['Maestras',n2f(G.mae)+' m'],['Cuelgues (1 por metro de maestra)',Math.ceil(G.mae)+' ud'],['Altura del techo',G.h?n2f(G.h)+' m':'—']]);
+ return s.replace(`viewBox="0 0 ${VW} ${VH}"`,`viewBox="0 0 ${VW} ${Math.max(VH,100+6*44+20)}"`)+'</svg>';}
+document.addEventListener('click',e=>{const f=e.target.closest&&e.target.closest('.plfig');if(f&&!f.closest('#plzoom')){const d=document.createElement('div');d.id='plzoom';d.innerHTML=`<div class="plzb"><button class="btn" data-plz>✕ Cerrar</button>${f.innerHTML}</div>`;document.body.appendChild(d);return;}if(e.target.closest&&(e.target.closest('[data-plz]')||e.target.id==='plzoom')){const z=document.getElementById('plzoom');z&&z.remove();}});
 }
 </script>
 </body>
