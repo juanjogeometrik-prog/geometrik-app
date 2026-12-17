@@ -1325,17 +1325,31 @@ function drawElev(){
  wzElev(g,r,s,X,sc);
  if(r.ft){const fy=X.y(r.ft);g.fillStyle=hatch(g,'#9cc3dc');g.fillRect(X.x(0),X.y(H),len*sc,fy-X.y(H));g.strokeStyle='#3f7fa6';g.lineWidth=1.5;g.setLineDash([8,4]);g.beginPath();g.moveTo(X.x(0),fy);g.lineTo(X.x(len),fy);g.stroke();g.setLineDash([]);g.font='700 10px Jost,system-ui';g.textAlign='left';g.fillStyle='#3f7fa6';g.fillText('Falso techo',X.x(0)+6,fy-5);}
  const items=elevItems(r,s),NUMS=cabNumbers();
+ const INS=[];
  for(const it of items){const o=it.o,x=X.x(it.u1),w=(it.u2-it.u1)*sc,e=o.e||0,y=X.y(Math.min(H,e+o.h)),h=(Math.min(H,e+o.h)-e)*sc;
+  if(o.t==='inst'||LIGHT_T.includes(o.t)&&PH==='inst'){if(PH==='inst'&&(o.t!=='inst'||it.d1<.5))INS.push(it);if(o.t==='inst')continue;}
   if(!it.near&&!it.open&&EXP)continue;
+  if(PH==='inst'&&!it.open)g.globalAlpha=.35;
   if(!it.near&&!it.open){g.setLineDash([4,3]);g.strokeStyle='#9aa1a6';g.lineWidth=1;g.strokeRect(x,y,w,h);g.setLineDash([]);continue;}
   elevShape(g,o,x,y,w,h,it.front,sc);if(it.front)elevFront(g,o,x,y,sc);if(o.led&&isWallCab(o)){g.save();g.strokeStyle='#e0a840';g.lineWidth=3;g.beginPath();g.moveTo(x+3,y+h+2);g.lineTo(x+w-3,y+h+2);g.stroke();g.restore();}if(it.front&&NUMS[o.id]){g.save();g.font='800 9px Jost,system-ui';const t=NUMS[o.id],tw=g.measureText(t).width+6;g.fillStyle='#ffffff';g.fillRect(x+2,y+h-14,tw,12);g.strokeStyle='#2b3034';g.lineWidth=.8;g.strokeRect(x+2,y+h-14,tw,12);g.fillStyle='#2b3034';g.textAlign='left';g.fillText(t,x+5,y+h-5);g.restore();}if(o.id===sel){g.strokeStyle='#A07C4A';g.lineWidth=2.5;g.strokeRect(x-2,y-2,w+4,h+4);}
   if(w>34&&h>22){g.font='600 10px Jost,system-ui';g.textAlign='center';const t=cm(it.u2-it.u1)+'×'+cm(o.h);const tw=g.measureText(t).width+6;if(tw<w){g.fillStyle='rgba(251,251,249,.85)';g.fillRect(x+w/2-tw/2,y+h/2-7,tw,13);g.fillStyle=INK;g.fillText(t,x+w/2,y+h/2+3);}}}
+ g.globalAlpha=1;
+ if(INS.length){const R=Math.max(5,Math.min(9,.07*sc)),grp={};
+  for(const it of INS){const o=it.o,k=o.t==='inst'?o.it:'pl',cx=X.x((it.u1+it.u2)/2),e=o.t==='inst'?(o.e||0):Math.min(H,(o.e||H)),cy=X.y(e);
+   const col=k==='af'?'#2e6da4':k==='ac'?'#c0392b':k==='des'?'#5a5f64':INST[k]&&INST[k][1]==='c'?'#2c6e6a':'#8a5a36';
+   if(['af','ac','des'].includes(k)){g.save();g.strokeStyle=col;g.lineWidth=1.6;g.setLineDash([6,4]);g.beginPath();g.moveTo(cx,cy);g.lineTo(cx,X.y(0));g.stroke();g.restore();}
+   else if(k!=='pl'&&k!=='baj'){g.save();g.strokeStyle='rgba(138,90,54,.55)';g.lineWidth=1;g.setLineDash([3,3]);g.beginPath();g.moveTo(cx,cy);g.lineTo(cx,X.y(r.ft||H));g.stroke();g.restore();}
+   g.save();g.fillStyle='#ffffff';g.beginPath();g.arc(cx,cy,R*1.25,0,7);g.fill();g.translate(cx,cy-R*.6);instSym(g,k,R);g.restore();
+   const L0=(grp.all=grp.all||[]),nb=L0.filter(v=>Math.abs(v[0]-cx)<34&&Math.abs(v[1]-cy)<40).length;L0.push([cx,cy]);
+   g.save();g.font='700 9px Jost,system-ui';g.textAlign='left';g.fillStyle=col;g.fillText(cm(e),cx+R*1.4+nb*2,cy-R*.9-nb*12);g.restore();}
+  if(!EXP){g.save();g.font='800 11px Jost,system-ui';g.fillStyle='#8a5a36';g.textAlign='left';g.fillText('INSTALACIONES · alturas al eje en cm',14,112);g.restore();}}
  // cotas
- const near=items.filter(i=>i.near),low=near.filter(i=>(i.o.e||0)<.5),up=near.filter(i=>(i.o.e||0)>=.5);
+ const near=items.filter(i=>i.near&&i.o.t!=='inst'),low=near.filter(i=>(i.o.e||0)<.5),up=near.filter(i=>(i.o.e||0)>=.5);
  chain(g,[0,len,...low.flatMap(i=>[i.u1,i.u2])],0,26,true,X);dim(g,X.x(0),X.y(0),X.x(len),X.y(0),52,dimTxt(len));
  if(up.length)chain(g,[0,len,...up.flatMap(i=>[i.u1,i.u2])],H,-22,true,X);
  const ys=[0,H,...(r.ft?[r.ft]:[]),...near.flatMap(i=>[i.o.e||0,Math.min(H,(i.o.e||0)+i.o.h),...(i.o.t==='mod'&&i.front?(i.o.mod.body==='wardrobe'?((i.o.showInt||i.o.mod.doors==='none')?wardGeo(i.o).C[0].zones.map(z=>z.y+z.h):[]):modGeo(i.o).st.map(s=>(i.o.e||0)+s.y+s.h)):[])])];chain(g,ys,len,-(-26),false,{x:X.x,y:X.y});
  dim(g,X.x(0),X.y(0),X.x(0),X.y(H),-30,dimTxt(H));
+ if(PH==='inst')try{instLegend(g);}catch(e){}
  if(!EXP){g.font='800 14px Jost,system-ui';g.textAlign='left';g.fillStyle=INK;g.fillText(r.n+' · Alzado '+SL[s].split(' · ')[0],14,80);g.font='600 11px Jost,system-ui';g.fillStyle=DIMC;g.fillText(SL[s].split(' · ')[1]+' · cotas en '+((S.print&&S.print.units==='m')?'m':'cm'),14,95);}
 }
 function elevShape(g,o,x,y,w,h,front,sc){if(o.t==='ext'){const im=extImg(o.ext,'fr');if(im){g.drawImage(im,x,y,w,h);return;}}
