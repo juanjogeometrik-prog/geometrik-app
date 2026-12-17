@@ -2246,8 +2246,9 @@ function desglose(){
  const roomsNear=rect=>S.rooms.filter(r=>{const b=rb(r),m=.3,hx=rect.x1-rect.x0>=rect.z1-rect.z0,ov=hx?Math.min(rect.x1,b.x1)-Math.max(rect.x0,b.x0):Math.min(rect.z1,b.z1)-Math.max(rect.z0,b.z0),near=hx?(rect.z0<b.z1+m&&rect.z1>b.z0-m):(rect.x0<b.x1+m&&rect.x1>b.x0-m);return near&&ov>Math.min(.2,rlen(rect)/2);}).map(r=>r.n).join(' / ');
  const ops=S.objs.filter(o=>OPEN(o.t)),oOps=S.orig?S.orig.objs.filter(o=>OPEN(o.t)):[];
  const onOpening=(rect,list)=>list.find(o=>{const[ex,ez]=ext(o);return rect.x0<o.x+ex&&rect.x1>o.x-ex&&rect.z0<o.z+ez&&rect.z1>o.z-ez;});
- if(Wk){const dem=Wk.dem.map(r=>{const op=onOpening(r,ops),L=rlen(r),H=op?op.h:r.h,t=Math.min(r.x1-r.x0,r.z1-r.z0);return[op?'Apertura / ampliación de hueco para '+(op.t==='window'?'ventana':'paso'):'Derribo de '+(t<=.12?'tabique':'muro'),withState(Object.assign({wdem:[]},S.orig),()=>roomsNear(r)),n2f(L),n2f(H),cm(t),n2f(L*H)];});
-  if(dem.length)secs.push({id:'dem',g:'Albañilería',t:'Demoliciones',cols:['Partida','Ubicación','Largo (m)','Alto (m)','Espesor (cm)','Superficie (m²)'],rows:dem,tot:['Total','','','','',n2f(Wk.dem.reduce((s,r)=>{const op=onOpening(r,ops);return s+rlen(r)*(op?op.h:r.h);},0))]});
+ if(Wk){const dem=Wk.dem.map(r=>{const op=onOpening(r,ops),L=rlen(r),H=op?op.h:r.h,t=Math.min(r.x1-r.x0,r.z1-r.z0);return[op?'Apertura / ampliación de hueco para '+(op.t==='window'?'ventana':'paso'):'Derribo de '+(t<=.12?'tabique':'muro'),withState(Object.assign({wdem:[]},S.orig),()=>roomsNear(r)),n2f(L),n2f(H),cm(t),n2f(L*H),n2f(L*H*t)];});
+  if(dem.length){const dv=Wk.dem.reduce((s,r)=>{const op=onOpening(r,ops);return s+rlen(r)*(op?op.h:r.h)*Math.min(r.x1-r.x0,r.z1-r.z0);},0);dem.push(['Escombro a retirar (esponjamiento +30 %)','Contenedor o sacas','','','','',n2f(dv*1.3)]);
+   secs.push({id:'dem',g:'Albañilería',t:'Demoliciones',cols:['Partida','Ubicación','Largo (m)','Alto (m)','Espesor (cm)','Superficie (m²)','Volumen (m³)'],rows:dem,tot:['Total derribado','','','','',n2f(Wk.dem.reduce((s,r)=>{const op=onOpening(r,ops);return s+rlen(r)*(op?op.h:r.h);},0)),n2f(dv)]});}
   const con=Wk.con.map(r=>{const op=onOpening(r,oOps),L=rlen(r),H=op?op.h:r.h,t=Math.min(r.x1-r.x0,r.z1-r.z0);return[op?'Cierre de hueco de '+(op.t==='window'?'ventana':'paso'):(t<=.12?'Tabique nuevo':'Muro nuevo'),roomsNear(r),n2f(L),n2f(H),cm(t),n2f(L*H)];});
   if(con.length)secs.push({id:'alb',g:'Albañilería / pladur',t:'Tabiquería nueva y cierres',cols:['Partida','Ubicación','Largo (m)','Alto (m)','Espesor (cm)','Superficie (m²)'],rows:con,tot:['Total','','','','',n2f(Wk.con.reduce((s,r)=>{const op=onOpening(r,oOps);return s+rlen(r)*(op?op.h:r.h);},0))]});}
  const carp=[];for(const o of ops){if(o.t==='niche')continue;const m=S.orig?opMatch(o,oOps):null;let st='';if(S.orig)st=!m?'Nueva':(Math.abs(m.w-o.w)>.01||Math.abs(m.h-o.h)>.01||Math.abs((m.e||0)-(o.e||0))>.01)?'Modificada (antes '+cm(m.w)+'×'+cm(m.h)+')':'Se mantiene';
@@ -2256,6 +2257,8 @@ function desglose(){
  if(carp.length)secs.push({id:'carp',g:'Carpintería',t:'Puertas, ventanas y huecos',cols:['Elemento','Descripción','Ubicación','Ancho (cm)','Alto (cm)','Antepecho (cm)','Muro (cm)','Estado'],rows:carp});
  const ft=S.rooms.filter(r=>r.ft).map(r=>[r.n,n2f(RA(r)),n2f(2*(r.w+r.l)),cm(r.ft),cm(r.h)]);
  if(ft.length)secs.push({id:'ft',g:'Pladur',t:'Falsos techos',cols:['Estancia','Superficie (m²)','Perímetro (m)','Altura libre (cm)','Altura forjado (cm)'],rows:ft,tot:['Total',n2f(S.rooms.reduce((s,r)=>s+(r.ft?RA(r):0),0)),'','','']});
+ {const PL=pladurCalc();if(PL.sys.length){secs.push({id:'plsys',g:'Pladur',t:'Sistemas de pladur',cols:['Sistema','Estancia','Largo (m)','Alto (m)','Superficie (m²)','Placa'],rows:PL.sys});
+  secs.push({id:'plmat',g:'Pladur',t:'Materiales de pladur (placa '+String(plCfg().esp).replace('.',',')+' mm)',cols:['Material','Uso','Cantidad','Ud.','A pedir'],rows:PL.mats});}}
  const rev=[];for(const U of units()){const r=Object.assign({},U.r,{n:U.n}),near=ops.filter(o=>U.L.some(q=>{const b=rb(q);return o.x>b.x0-.3&&o.x<b.x1+.3&&o.z>b.z0-.3&&o.z<b.z1+.3;})),oa=near.reduce((s,o)=>s+o.w*Math.min(o.h,(r.ft||r.h)-(o.e||0)),0),Hw=r.ft||r.h,wa=Math.max(0,U.per*Hw-oa),tiled=isCer(r.wall)||['ceramica','azulejo','micro','gf','az520v','az520'].includes(r.wall),dw=near.filter(o=>o.t==='door'||o.t==='opening').reduce((s,o)=>s+o.w,0);
   rev.push([r.n,'Suelo',FLOORS[r.floor][0]+(r.fcn?' · '+r.fcn:''),r.fc,n2f(U.area),'m²',r.floor==='micro'||r.floor==='hormigon'?'—':n2f(U.area*(isHB(r)?1.15:1.1))+' m² (+'+(isHB(r)?15:10)+' %'+(isHB(r)?', espiga':'')+')']);
   const WZR=[];let wzA=0;for(const q of U.L){if(!q.wz)continue;for(const sd of Object.keys(q.wz)){if(!rSides(q).includes(sd))continue;for(const z of q.wz[sd]){const a=wzArea(q,sd,z);wzA+=a;const R0=wzRect(q,sd,z);WZR.push([r.n,'Pared '+SL[sd].split(' · ')[0]+' · '+cm(R0.y0)+'–'+cm(R0.y1)+' cm',WALLS[z.m][0],z.c,n2f(a),'m²',z.m==='pintura'?'≈ '+Math.max(1,Math.ceil(a*2/10))+' l (2 manos)':n2f(a*1.1)+' m² (+10 %)']);}}}const wb=Math.max(0,wa-wzA);
@@ -4292,7 +4295,7 @@ function renderObra(){const o=!!(S&&S.orig),el=$('#t-obra');if(!el||!S)return;co
  const pairs=[];S.rooms.forEach(r=>mergeCandidates(r).forEach(q=>{if(r.id<q.id)pairs.push([r,q]);}));
  el.innerHTML=`<h4>Plano que se muestra</h4><select id="obPh" aria-label="Plano de obra">${Object.entries(PHN).map(([k,v])=>`<option value="${k}"${PH===k?' selected':''}${(k==='act'||k==='der'||k==='con')&&!o?' disabled':''}>${esc(v)}${(k==='act'||k==='der'||k==='con')&&!o?' (guarda antes el estado actual)':''}</option>`).join('')}</select><p class="note" style="margin-top:4px">${HLP[PH]||''}</p>
  ${o?`<p class="note">Estado actual guardado (${S.orig.rooms.length} estancias). Los cambios que hagas se comparan con él.</p><div class="btns"><button class="btn" data-ob="origset">Volver a guardar el estado actual</button><button class="btn warn" data-ob="origdel">Borrar estado actual</button></div>`:`<p class="note"><b>Cómo funciona:</b> 1. Dibuja o importa la vivienda tal como está hoy. 2. Pulsa el botón de abajo. 3. Haz la reforma: une estancias, mueve tabiques, abre o cierra huecos. Los planos de derribos y obra nueva salen solos.</p><div class="btns"><button class="btn pri" data-ob="origset">Guardar distribución como estado actual</button></div>`}
- <h4>Derribar tabiques</h4>${pairs.length?`<div class="selrow"><select id="obMerge" aria-label="Estancias a unir">${pairs.map(([a,b])=>`<option value="${a.id}|${b.id}">${esc(a.n)} + ${esc(b.n)}</option>`).join('')}</select><button class="btn" data-obmsel="1">Derribar</button></div><p class="note">Une las dos estancias en una y quita el tabique que las separa.</p>`:'<p class="note">No hay estancias contiguas que se puedan unir.</p>'}
+ ${pladurPanel()}<h4>Derribar tabiques</h4>${pairs.length?`<div class="selrow"><select id="obMerge" aria-label="Estancias a unir">${pairs.map(([a,b])=>`<option value="${a.id}|${b.id}">${esc(a.n)} + ${esc(b.n)}</option>`).join('')}</select><button class="btn" data-obmsel="1">Derribar</button></div><p class="note">Une las dos estancias en una y quita el tabique que las separa.</p>`:'<p class="note">No hay estancias contiguas que se puedan unir.</p>'}
  <h4>Elementos constructivos</h4><select id="obAdd" aria-label="Añadir elemento constructivo"><option value="">Añadir elemento…</option>${CAT['Construcción'].map(it=>`<option value="${it.k}">${esc(it.n)}</option>`).join('')}</select><p class="note">Toca uno y se coloca en la estancia actual; después arrástralo a su sitio. Los trasdosados se pegan a la pared y las hornacinas en muro se insertan en el muro más cercano.</p>
  <h4>Instalaciones</h4><div class="btns"><button class="btn pri" data-ob="instAuto">Proponer electricidad y fontanería</button>${S.objs.some(o=>o.t==='inst'&&o.auto)?'<button class="btn warn" data-ob="instDel">Borrar propuesta</button>':''}</div>
  <select id="obInst" aria-label="Añadir punto de instalación" style="margin-top:8px"><option value="">Añadir enchufe, interruptor, toma de agua…</option>${Object.entries(IGRP).map(([g,gn])=>`<optgroup label="${gn}">${Object.entries(INST).filter(([,v])=>v[1]===g).map(([k,v])=>`<option value="inst_${k}">${esc(v[0])}</option>`).join('')}</optgroup>`).join('')}</select>
@@ -5007,7 +5010,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acc]
  const el=$('#accSet');if(el){el.innerHTML=accHTML();}},true);
 setTimeout(()=>{try{supaStart();}catch(e){console.warn(e);}},0);
 function lsUsed(){let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);n+=k.length+(localStorage.getItem(k)||'').length;}}catch(e){}return n;}
-function thUI(){const el=$('#thSet');if(!el)return;const t=gkThemeGet()||'auto';el.innerHTML=[['auto','Automático (como el equipo)'],['light','Claro'],['dark','Oscuro']].map(([k,l])=>`<button class="btn${t===k?' pri':''}" data-th="${k}">${l}</button>`).join('')+`<p class="note" style="width:100%;margin:6px 0 0">Espacio usado en este equipo: ${(lsUsed()*2/1048576).toFixed(1)} MB de unos 10 MB.</p><p class="note" style="width:100%;margin:2px 0 0;opacity:.7">Diagnóstico: ${thDiag()}</p>`;}
+function thUI(){const el=$('#thSet');if(!el)return;const t=gkThemeGet()||'auto';el.innerHTML=[['auto','Automático (como el equipo)'],['light','Claro'],['dark','Oscuro']].map(([k,l])=>`<button class="btn${t===k?' pri':''}" data-th="${k}">${l}</button>`).join('')+`<p class="note" style="width:100%;margin:6px 0 0">Espacio usado en este equipo: ${(lsUsed()*2/1048576).toFixed(1)} MB de unos 10 MB.</p>`;}
 function thDiag(){const ua=navigator.userAgent,m=ua.match(/(Edg|Chrome|Firefox|Version)\/(\d+)/);let ls='?';try{ls=localStorage.getItem('gk-theme')||'-';}catch(e){ls='error';}
  return [(m?m[1].replace('Edg','Edge')+' '+m[2]:'navegador ?'),'guardado '+ls+'/'+((document.cookie.match(/gktheme=(\w+)/)||[])[1]||'-'),'aplicado '+(document.documentElement.dataset.theme||'auto'),'esquema '+getComputedStyle(document.documentElement).colorScheme,'fondo '+getComputedStyle(document.body).backgroundColor,'ld '+(CSS.supports('color','light-dark(#000,#fff)')?'sí':'no'),'v118'].join(' · ');}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-th]');if(!b)return;const t=b.dataset.th;try{document.cookie='gktheme='+(t==='auto'?'; max-age=0':t+'; max-age=31536000')+'; path=/; SameSite=Lax';}catch(_){}try{t==='auto'?localStorage.removeItem('gk-theme'):localStorage.setItem('gk-theme',t);}catch(_){toast('Aviso: el espacio de este navegador está lleno');}
@@ -5148,6 +5151,46 @@ async function skStart(src,box){const im=await skLoad(src);SK.im=im;SK.sens='nor
  $('#skS').onchange=e=>{SK.sens=e.target.value;$('#skInfo').textContent='Analizando…';setTimeout(run,20);};
  $('#skGo').onclick=()=>{if(!SK.R||SK.R.err)return;const w=Math.max(1,+$('#skW').value||10),res=skBuild(SK.R,w,$('#skO').checked,$('#impNew').checked);$('#menu').classList.remove('on');box.style.display='none';
   toast(`Boceto convertido: ${res.walls} paredes, ${res.rooms} estancia${res.rooms===1?'':'s'}${res.nd?', '+res.nd+' puerta'+(res.nd>1?'s':''):''}${res.nw?', '+res.nw+' ventana'+(res.nw>1?'s':''):''}`);};}
+/* ---- Pladur: materiales por sistema (tabiques, techos continuos y trasdosados) ----
+   Rendimientos orientativos de sistemas habituales de placa de yeso laminado con perfilería de 48 mm. */
+const WETR=['Cocina','Baño','Aseo','Lavadero'];
+const isWetR=r=>!!r&&WETR.includes(r.ty||rtype(r.n));
+function plCfg(){S.plad=Object.assign({esp:15,capas:1,lana:true},S.plad||{});return S.plad;}
+function pladurCalc(){const C=plCfg(),N=C.capas,E=String(C.esp).replace('.',','),sys=[],acc={};
+ const add=(k,uso,q,ud,pack,packN)=>{if(!(q>0))return;const key=k+'|'+uso;const a=acc[key]||(acc[key]={k,uso,q:0,ud,pack,packN});a.q+=q;};
+ const placa=(m2,wet,uso)=>add(wet?`Placa hidrófuga H1 (verde) ${E} mm`:`Placa estándar A ${E} mm`,uso,m2*1.05,'m²',3,'placas 1200×2500');
+ const juntas=(m2,uso)=>{add('Pasta de juntas',uso,m2*.4,'kg',20,'sacos 20 kg');add('Cinta de juntas de papel',uso,m2*1.5,'ml',150,'rollos 150 m');};
+ const ops=S.objs.filter(o=>OPEN(o.t));
+ // 1) tabiques de pladur
+ const segs=[];
+ if(GM()){for(const w of S.wg.w){if(gKind(w)!=='pladur')continue;const[A,B]=gSeg(w);if(!A||!B)continue;const L=w.bg?gArcLen(w):Math.hypot(B.x-A.x,B.z-A.z);segs.push({L,t:gT(w),H:gH(w),rooms:[w.L,w.R].filter(v=>v!=null).map(RM).filter(Boolean),p0:[A.x,A.z],p1:[B.x,B.z]});}}
+ else for(const w of [...computeWalls(),...computeDWalls()]){if(w.k!=='pladur')continue;const L=w.ax==='d'?w.len:w.b-w.a,p0=w.ax==='d'?w.p0:w.ax==='x'?[w.a,w.c]:[w.c,w.a],p1=w.ax==='d'?w.p1:w.ax==='x'?[w.b,w.c]:[w.c,w.b];segs.push({L,t:w.t,H:w.h||2.6,rooms:(w.rooms||[]).map(RM).filter(Boolean),p0,p1});}
+ for(const g of segs){const{L,t,H}=g;if(L<.05)continue;const dx=g.p1[0]-g.p0[0],dz=g.p1[1]-g.p0[1],LL=Math.hypot(dx,dz)||1;
+  const on=ops.filter(o=>{const px=o.x-g.p0[0],pz=o.z-g.p0[1],u=(px*dx+pz*dz)/LL,d=Math.abs(px*dz-pz*dx)/LL;return d<t/2+.1&&u>0&&u<LL;});
+  const holes=on.reduce((s,o)=>s+o.w*Math.min(o.h,H),0),A=Math.max(0,L*H-holes),o1=g.rooms[0],o2=g.rooms[1],nm=g.rooms.map(r=>r.n).filter((v,i,a)=>a.indexOf(v)===i).join(' / ')||'—',uso='Tabiques';
+  const faces=[o1||o2,o2||o1];faces.forEach(r=>placa(A*N,isWetR(r),uso));
+  const nM=Math.ceil(L/.6)+1+on.filter(o=>o.t!=='window').length*2;
+  add('Canal 48 mm',uso,2*L*1.05,'ml',3,'barras 3 m');add('Montante 48 mm',uso,nM*H,'ml',H>3?3.6:3,H>3?'barras 3,6 m':'barras 3 m');
+  add('Banda estanca bajo perfil',uso,2*L+2*H,'ml',30,'rollos 30 m');add('Fijación de canal (taco + tornillo)',uso,Math.ceil(2*L/.6),'ud',100,'cajas 100');
+  add(`Tornillo placa-perfil ${N>1?'3,5×35':'3,5×25'}`,uso,A*2*N*15,'ud',1000,'cajas 1000');juntas(A*2,uso);if(C.lana)add('Lana mineral 45 mm',uso,A*1.05,'m²',0,'');
+  sys.push(['Tabique de pladur 48 mm, '+N+' placa'+(N>1?'s':'')+' por cara',nm,n2f(L),n2f(H),n2f(A),faces.map(r=>isWetR(r)?'Hidrófuga':'Estándar').join(' + ')]);}
+ // 2) falsos techos continuos
+ for(const r of S.rooms){if(!r.ft)continue;const A=RA(r),P=(()=>{const q=quad(r);let p=0;for(let i=0;i<q.length;i++){const a=q[i],b=q[(i+1)%q.length];p+=Math.hypot(b[0]-a[0],b[1]-a[1]);}return p;})(),wet=isWetR(r),uso='Techos',sp=wet?.4:.5,mae=A/sp*1.05;
+  placa(A*N,wet,uso);add('Perfil perimetral (angular)',uso,P*1.05,'ml',3,'barras 3 m');add('Maestra TC-47',uso,mae,'ml',3,'barras 3 m');add('Cuelgue (horquilla + varilla + anclaje)',uso,Math.ceil(mae/1.0),'ud',100,'cajas 100');
+  add('Tornillo placa-perfil 3,5×25',uso,A*N*17,'ud',1000,'cajas 1000');juntas(A,uso);
+  sys.push(['Falso techo continuo, maestras cada '+Math.round(sp*100)+' cm',r.n,'—','—',n2f(A),wet?'Hidrófuga':'Estándar']);}
+ // 3) trasdosados autoportantes
+ for(const o of S.objs.filter(o=>o.t==='tras')){const r=roomOf(o),L=o.w,H=o.h||(r?r.h:2.6),A=L*H,wet=isWetR(r),uso='Trasdosados';
+  placa(A*N,wet,uso);add('Canal 48 mm',uso,2*L*1.05,'ml',3,'barras 3 m');add('Montante 48 mm',uso,(Math.ceil(L/.6)+1)*H,'ml',H>3?3.6:3,H>3?'barras 3,6 m':'barras 3 m');add('Banda estanca bajo perfil',uso,2*L+2*H,'ml',30,'rollos 30 m');
+  add(`Tornillo placa-perfil ${N>1?'3,5×35':'3,5×25'}`,uso,A*N*15,'ud',1000,'cajas 1000');juntas(A,uso);if(C.lana)add('Lana mineral 45 mm',uso,A*1.05,'m²',0,'');
+  sys.push(['Trasdosado autoportante 48 mm',r?r.n:'—',n2f(L),n2f(H),n2f(A),wet?'Hidrófuga':'Estándar']);}
+ const fmt=(q,ud)=>ud==='ud'?Math.ceil(q).toLocaleString('es-ES'):n2f(q);
+ const mats=Object.values(acc).sort((a,b)=>a.uso.localeCompare(b.uso)||a.k.localeCompare(b.k)).map(a=>[a.k,a.uso,fmt(a.q,a.ud),a.ud,a.pack?Math.ceil(a.q/a.pack)+' '+a.packN:(a.ud==='m²'?n2f(a.q):'—')]);
+ return{sys,mats};}
+function pladurPanel(){const C=plCfg();return`<h4>Pladur</h4><p class="note" style="margin-top:0">Para el desglose de materiales de tabiques, techos y trasdosados. En baños, aseos, cocinas y lavaderos se pone placa hidrófuga (verde) sola.</p>
+ <div class="row"><label class="f">Espesor de placa<select data-pl="esp">${[12.5,15,18].map(v=>`<option value="${v}"${+C.esp===v?' selected':''}>${String(v).replace('.',',')} mm</option>`).join('')}</select></label><label class="f">Placas por cara<select data-pl="capas"><option value="1"${C.capas==1?' selected':''}>1 placa</option><option value="2"${C.capas==2?' selected':''}>2 placas</option></select></label></div>
+ <label class="tog"><input type="checkbox" data-pl="lana"${C.lana?' checked':''}> Lana mineral dentro de tabiques y trasdosados</label>`;}
+document.addEventListener('change',e=>{const t=e.target.closest&&e.target.closest('[data-pl]');if(!t)return;const C=plCfg(),k=t.dataset.pl;C[k]=k==='lana'?t.checked:+t.value;commit();toast('Pladur: '+(k==='esp'?'placa de '+String(C.esp).replace('.',',')+' mm':k==='capas'?C.capas+' placa'+(C.capas>1?'s':'')+' por cara':(C.lana?'con':'sin')+' lana mineral'));});
 }
 </script>
 </body>
