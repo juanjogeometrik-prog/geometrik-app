@@ -28,6 +28,7 @@ button{cursor:pointer}
 .pano{width:100%;border-radius:10px;overflow:hidden;background:#111;cursor:grab}.pano canvas{display:block}
 .gdbar .lzdir{display:inline-flex;gap:4px}.gdbar .lzdir .btn{min-width:38px;padding-left:8px;padding-right:8px;font-size:17px}
 .plfig{margin:10px 0;border:1px solid var(--line,#e5e1d8);border-radius:10px;overflow:hidden;background:#fff}.plfig svg{display:block;width:100%;height:auto}.plfig{cursor:zoom-in}#plzoom{position:fixed;inset:0;z-index:9999;background:rgba(20,20,20,.55);display:flex;align-items:center;justify-content:center;padding:16px}#plzoom .plzb{background:#fff;border-radius:12px;max-width:1100px;width:100%;max-height:100%;overflow:auto;padding:10px;position:relative}#plzoom svg{width:100%;height:auto;display:block}#plzoom [data-plz]{position:sticky;top:0;float:right;z-index:2}
+.avs{border:1px solid #e8c9a8;background:#fdf6ee;border-radius:12px;padding:10px 12px;margin:0 0 12px}.avs.ok{border-color:#bfe0c9;background:#f1f9f3;display:flex;flex-direction:column;gap:2px}.avs ul{margin:6px 0 0;padding-left:18px}.avs li{margin:4px 0;font-size:13px;line-height:1.35}.avs li.warn::marker{color:#c4621d}.avs li.info::marker{color:#6b8fa3}.avs .btn.sm{padding:3px 9px;font-size:12px;margin-left:4px}
 </style>
 </head>
 <body>
@@ -2309,7 +2310,7 @@ function desgloseAll(){lvInit();if(S.levels.length<2)return addMatSum(desglose()
  return addMatSum(order.map(k=>map[k]));}
 function renderBudget(){if(!S)return;const secs=desgloseAll(),el=$('#t-bud');if(!secs.length){el.innerHTML='<div class="empty">Aún no hay trabajos ni armarios que desglosar.</div>';return;}
  secs.forEach(s=>{if(DSEL[s.id]===undefined)DSEL[s.id]=true;});
- el.innerHTML=`<p class="note" style="margin-top:0">Mediciones sin precios para enviar a cada industrial. Marca los apartados y exporta.</p>
+ el.innerHTML=`${avisosHTML()}<p class="note" style="margin-top:0">Mediciones sin precios para enviar a cada industrial. Marca los apartados y exporta.</p>
  <div class="btns" style="margin:8px 0 12px"><button class="btn pri" id="dsPdf">PDF</button><button class="btn" id="dsCsv">CSV (Excel)</button><button class="btn" id="dsCopy">Copiar texto</button></div>
  ${secs.map(s=>`<div class="dsec"><label class="tog dh"><input type="checkbox" data-ds="${s.id}" ${DSEL[s.id]?'checked':''}> <span><b>${esc(s.t)}</b><small>${esc(s.g)}</small></span></label>
   <div class="scroll"><table class="dt"><thead><tr>${s.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${s.rows.map(r=>`<tr>${r.map(c=>`<td>${String(c).startsWith('#')&&String(c).length===7?`<span class="dot" style="background:${esc(c)}"></span>`:''}${esc(c)}</td>`).join('')}</tr>`).join('')}${s.tot?`<tr class="tot">${s.tot.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`:''}</tbody></table></div>${(s.figs||[]).map(f=>`<div class="plfig">${f}</div>`).join('')}</div>`).join('')}`;
@@ -5337,7 +5338,10 @@ function climaPanel(){const C=clCfg();return`<h4>Climatización y calefacción</
  <div class="btns"><button class="btn" data-clgo="rad">Colocar radiadores</button><button class="btn" data-clgo="duct">Proponer máquina y rejillas</button></div>
  <p class="note"><b>Conductos:</b> coloca la máquina de conductos donde quieras y las rejillas de impulsión en cada estancia (Instalaciones → Climatización). La app traza el conducto por el pasillo, lo dimensiona tramo a tramo y calcula caudales y presión en Documentos. Si aún no hay rejillas, el botón las propone.</p><p class="note">Splits, cassettes, consolas y unidades de techo también están en Instalaciones → Climatización.</p><p class="note"><b>Radiadores:</b> colócalos donde quieras (catálogo: Radiador, toalleros de agua y eléctricos). Si en una sala pones dos o tres radiadores, los elementos necesarios se reparten entre ellos y cada uno cambia de tamaño solo. El botón propone radiadores solo en las estancias que no tienen ninguno.</p>`;}
 document.addEventListener('change',e=>{const t=e.target.closest&&e.target.closest('[data-cl]');if(!t)return;const C=clCfg(),k=t.dataset.cl;C[k]=['el','frio'].includes(k)?+t.value:t.value;commit();toast('Clima actualizado');});
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-clgo]');if(!b)return;if(b.dataset.clgo==='rad'){clCfg().cal='rad';clPlaceRads();}else clPlaceDucts();try{renderProps();}catch(_){}});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-clgo]');if(!b)return;const g=b.dataset.clgo;
+ if(g==='rej'){let n=0;for(const r of S.rooms.filter(r=>['Baño','Aseo'].includes(clT(r))&&!clWins(r).length&&!S.objs.some(o=>o.t==='inst'&&o.it==='rej'&&roomOf(o)===r))){const c=clC(r),bb=rb(r);instAdd('rej',c[0],bb.z0+.02,0,(r.ft||r.h||2.6)-.2);n++;}inval();rebuildAll();redraw();commit();toast(n+' rejilla'+(n>1?'s':'')+' de extracción añadida'+(n>1?'s':''));return;}
+ if(g==='ext'){const u=S.objs.find(o=>o.t==='inst'&&o.it==='cond')||S.objs.find(o=>o.t==='inst'&&['split','cas','cons','tech'].includes(o.it));const P=S.rooms.flatMap(quad),z1=Math.max(...P.map(p=>p[1])),x=u?u.x:0;instAdd('ext',x,z1+.45,180,.1);inval();rebuildAll();redraw();commit();toast('Unidad exterior colocada fuera de la fachada: muévela a su sitio (terraza, cubierta o patio)');return;}
+ if(g==='rad'){clCfg().cal='rad';clPlaceRads();}else clPlaceDucts();try{renderProps();}catch(_){}});
 /* Red de conductos por el pasillo: tramos decrecientes, velocidades y pérdidas de carga */
 const clV=q=>q>1500?5:q>800?4.5:q>400?4:3.5,clRect=q=>{const w=Math.max(150,Math.ceil(q/3600/clV(q)/.2*1000/50)*50);return w;},clDe=(a,b)=>1.3*Math.pow(a*b,.625)/Math.pow(a+b,.25);
 const clDp=(q,a,b,L,f)=>{const A=b?a*b:Math.PI*a*a/4,v=q/3600/A,De=b?clDe(a,b):a;return f/De*1.2*v*v/2*L;},clPd=v=>1.2*v*v/2;
@@ -5433,6 +5437,33 @@ function acNeed(){const res=new Map();const units=S.objs.filter(o=>o.t==='inst'&
  return res;}
 function acSync(){if(!S||!S.objs)return false;let ch=false;for(const[o,v]of acNeed()){if(o.dimFix)continue;const p=clPick(o.it,Math.max(v.fr,v.ca)/1000),[w,d,h]=p.dim.map(x=>x/1000);
  if(o.kw!==p.kw||Math.abs(o.w-w)>.001||Math.abs(o.d-d)>.001||Math.abs(o.h-h)>.001){Object.assign(o,{kw:p.kw,w,d,h,fr:Math.round(v.fr),ca:Math.round(v.ca),n:INST[o.it][0]+' '+clKs(p.kw)+' kW'});if(o.it==='cas')o.e=mm((roomOf(o)&&roomOf(o).h||2.6)-h);ch=true;}}return ch;}
+/* ---------- Avisos antes de enviar la documentación ---------- */
+function avisos(){const A=[],C=clCfg(),add=(lv,t,act)=>A.push({lv,t,act}),inst=it=>S.objs.filter(o=>o.t==='inst'&&o.it===it),hab=r=>!['Terraza','Trastero'].includes(clT(r));
+ try{
+ // calefacción
+ const heatIn=r=>S.objs.some(o=>(o.t==='radiator'||o.t==='towel'||(o.t==='inst'&&['split','cas','cons','tech'].includes(o.it)))&&roomOf(o)===r)||(inst('cond').length&&(()=>{const D=clDuct();return D&&D.rooms.some(x=>x.r===r);})());
+ if(C.cal==='rad'){const L=S.rooms.filter(r=>hab(r)&&!['Pasillo','Recibidor','Vestidor'].includes(clT(r))&&!heatIn(r));if(L.length)add('warn','Sin calefacción: '+L.map(r=>r.n).join(', ')+'.',['rad','Colocar radiadores']);}
+ for(const o of S.objs.filter(o=>o.t==='radiator'&&(o.el||0)>14)){const r=roomOf(o);add('warn',`Radiador de ${o.el} elementos en ${r?r.n:'el plano'}: mejor partirlo en ${Math.ceil(o.el/14)} radiadores (añade otro en la misma sala y se reparten solos).`);}
+ for(const r of S.rooms.filter(r=>['Baño','Aseo'].includes(clT(r))&&C.cal==='rad'&&!S.objs.some(o=>o.t==='towel'&&roomOf(o)===r)))add('info',r.n+': sin toallero.');
+ for(const o of S.objs.filter(o=>o.t==='towel'&&clTowE(o))){const r=roomOf(o);if(!S.objs.some(e=>e.t==='inst'&&/^enc/.test(e.it)&&Math.hypot(e.x-o.x,e.z-o.z)<1.5))add('warn',`Toallero eléctrico en ${r?r.n:'el plano'} sin enchufe cerca: añade un enchufe estanco.`);}
+ // alturas
+ for(const r of S.rooms.filter(r=>r.ft)){const min=['Baño','Aseo','Pasillo','Recibidor','Cocina','Lavadero','Vestidor','Trastero'].includes(clT(r))?2.2:2.5;if(r.ft<min-.001)add('warn',`${r.n}: falso techo a ${cm(r.ft)} cm, por debajo de ${cm(min)} cm.`+(r.ftAuto?' Lo pide la máquina de aire: busca una máquina más baja o muévela a otra estancia.':''));}
+ // aire acondicionado
+ const ins=S.objs.filter(o=>o.t==='inst'&&['split','cas','cons','tech','cond'].includes(o.it));
+ if(ins.length&&!inst('ext').length)add('warn','Falta la unidad exterior del aire acondicionado.',['ext','Colocar unidad exterior']);
+ const G=S.objs.filter(o=>o.t==='inst'&&(o.it==='rimp'||o.it==='difu'));
+ if(G.length&&!inst('cond').length)add('warn','Hay rejillas de impulsión pero no máquina de conductos: colócala donde quieras.',['duct','Proponer máquina']);
+ if(inst('cond').length){const D=clDuct();if(D){if(!inst('rret').length)add('warn','Falta la rejilla de retorno del aire.',['duct','Proponer rejillas']);if(!G.length)add('info','Las rejillas de impulsión son una propuesta: colócalas en cada estancia.',['duct','Proponer rejillas']);
+   if(!D.ax)add('info','No hay pasillo: el plano de conductos se dibuja simplificado.');else{const N=clNet(D);if(N){if(N.esp>100)add('warn',`La red de conductos necesita ${N.esp} Pa: máquina de alta presión o conductos más anchos.`);const rg=N.br.filter(b=>b.reg);if(rg.length)add('info','Compuerta de regulación en '+[...new Set(rg.map(b=>b.r.n))].join(', ')+'.');}}
+   const M=inst('cond')[0],mr=roomOf(M);if(mr&&!mr.ft)add('warn','La máquina de conductos de '+mr.n+' no tiene falso techo.');}}
+ // ventilación de baños sin ventana
+ for(const r of S.rooms.filter(r=>['Baño','Aseo'].includes(clT(r))))if(!clWins(r).length&&!S.objs.some(o=>o.t==='inst'&&o.it==='rej'&&roomOf(o)===r))add('warn',r.n+' sin ventana: añade una rejilla de extracción.',['rej','Añadir extracción']);
+ // pladur
+ for(const r of S.rooms.filter(r=>r.ft&&!r.n))add('info','Hay un falso techo en una estancia sin nombre.');
+ }catch(e){console.warn(e);}
+ return A;}
+function avisosHTML(){const A=avisos();if(!A.length)return`<div class="avs ok"><b>✓ Todo en orden</b><span class="note">No hay avisos de calefacción, aire, techos ni ventilación.</span></div>`;
+ const w=A.filter(a=>a.lv==='warn').length;return`<div class="avs"><b>${w?'⚠ '+w+' aviso'+(w>1?'s':''):'Notas'}${A.length-w?' · '+(A.length-w)+' nota'+(A.length-w>1?'s':''):''}</b><ul>${A.map(a=>`<li class="${a.lv}">${esc(a.t)}${a.act?` <button class="btn sm" data-clgo="${a.act[0]}">${esc(a.act[1])}</button>`:''}</li>`).join('')}</ul></div>`;}
 }
 </script>
 </body>
