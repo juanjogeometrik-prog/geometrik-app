@@ -2788,6 +2788,7 @@ let R3=null;const has3=typeof THREE!=='undefined'&&!!THREE.OrbitControls;
 const MC={};
 function mat(c,o){const k=c+JSON.stringify(o||{});if(MC[k])return MC[k];const p=Object.assign({roughness:.55,metalness:0},o||{});p.color=new THREE.Color(c).convertSRGBToLinear();if(p.emissive)p.emissive=new THREE.Color(p.emissive).convertSRGBToLinear();return MC[k]=new THREE.MeshStandardMaterial(p);}
 let BEVEL=true;function bxGeo(w,h,d){const mn=Math.min(w,h,d);if(BEVEL&&THREE.RoundedBoxGeometry&&mn>=.012&&Math.max(w,h,d)<6){const r=Math.min(.004,mn*.28);return new THREE.RoundedBoxGeometry(w,h,d,2,r);}return new THREE.BoxGeometry(w,h,d);}
+function bxT(g,w,h,d,m,x,y,z){if(!(m&&m.map&&typeof boxUV==='function'))return bx(g,w,h,d,m,x,y,z);const geo=new THREE.BoxGeometry(w,h,d);boxUV(geo,w,h,d,TILE[m.userData&&m.userData.k]||1);const me=new THREE.Mesh(geo,m);me.position.set(x,y,z);me.castShadow=true;me.receiveShadow=true;g.add(me);return me;}
 function bx(g,w,h,d,m,x,y,z,cs=true){const me=new THREE.Mesh(bxGeo(w,h,d),m);me.position.set(x,y,z);me.castShadow=cs;me.receiveShadow=true;g.add(me);return me;}
 function cy(g,a,b,h,m,x,y,z,s=28){const me=new THREE.Mesh(new THREE.CylinderGeometry(a,b,h,s),m);me.position.set(x,y,z);me.castShadow=true;me.receiveShadow=true;g.add(me);return me;}
 function sp(g,r,m,x,y,z){const me=new THREE.Mesh(new THREE.SphereGeometry(r,20,14),m);me.position.set(x,y,z);me.castShadow=true;g.add(me);return me;}
@@ -2980,8 +2981,8 @@ const B={
  dzm(g,o){const r=o.w/2,f=lacMat(o.c);const a=cy(g,r,r,.018,f,0,o.h/2,-.004,64);a.rotation.x=Math.PI/2;const m=cy(g,r-.025,r-.025,.02,mat('#cfd8dc',{metalness:.95,roughness:.04}),0,o.h/2,.002,64);m.rotation.x=Math.PI/2;},
  column(g,o){const M=consRoomMat(o);if(o.sh==='round')cy(g,o.w/2,o.w/2,o.h,M,0,o.h/2,0,32);else bx(g,o.w,o.h,o.d,M,0,o.h/2,0);},
  beam(g,o){bx(g,o.w,o.h,o.d,consRoomMat(o),0,o.h/2,0);},
- tras(g,o){const M=consRoomMat(o),W=o.w,H=o.h,D=o.d;if(!(o.nw>0)){bx(g,W,H,D,M,0,H/2,0);return;}const nw=o.nw,nh=o.nh,ne=o.ne,nd=Math.min(o.nd||.1,D-.015),nx=o.nx||0,bt=D-nd;
-  bx(g,W,H,bt,M,0,H/2,-D/2+bt/2);const zf=D/2-nd/2,xl=nx-nw/2,xr=nx+nw/2;if(xl+W/2>.001)bx(g,xl+W/2,H,nd,M,(-W/2+xl)/2,H/2,zf);if(W/2-xr>.001)bx(g,W/2-xr,H,nd,M,(xr+W/2)/2,H/2,zf);if(ne>.001)bx(g,nw,ne,nd,M,nx,ne/2,zf);if(H-ne-nh>.001)bx(g,nw,H-ne-nh,nd,M,nx,(ne+nh+H)/2,zf);
+ tras(g,o){const M=consRoomMat(o),W=o.w,H=o.h,D=o.d;if(!(o.nw>0)){bxT(g,W,H,D,M,0,H/2,0);return;}const nw=o.nw,nh=o.nh,ne=o.ne,nd=Math.min(o.nd||.1,D-.015),nx=o.nx||0,bt=D-nd;
+  bxT(g,W,H,bt,M,0,H/2,-D/2+bt/2);const zf=D/2-nd/2,xl=nx-nw/2,xr=nx+nw/2;if(xl+W/2>.001)bxT(g,xl+W/2,H,nd,M,(-W/2+xl)/2,H/2,zf);if(W/2-xr>.001)bxT(g,W/2-xr,H,nd,M,(xr+W/2)/2,H/2,zf);if(ne>.001)bxT(g,nw,ne,nd,M,nx,ne/2,zf);if(H-ne-nh>.001)bxT(g,nw,H-ne-nh,nd,M,nx,(ne+nh+H)/2,zf);
   nicheLining(g,o,nx,ne,nw,nh,-D/2+bt,D/2);},
  niche(g,o){const T=o.d,nd=Math.min(o.nd||.12,T-.02),bt=T-nd,zs=o.sd==='b'?-1:1;bx(g,o.w,o.h,bt,consRoomMat(o),0,o.h/2,-zs*(T/2-bt/2));nicheLining(g,o,0,0,o.w,o.h,zs*(T/2-nd),zs*T/2);},
  door(g,o){door3D(g,o);},
@@ -3490,7 +3491,9 @@ CAT['Construcción']=[
  {k:'niche',t:'niche',n:'Hornacina',w:.6,d:.25,h:.4,e:1,c:'#eeebe6',p:0,m:1,nd:.12}];
 for(const it of CAT['Construcción'])K[it.k]=it;TYPES.push('column','beam','tras','niche','cwall');MT.push('niche');
 const CONST_T=['column','beam','tras','niche','cwall'];
-function consRoomMat(o){const r=roomOf(o);return r?wallMat(r):mat(o.c||'#eeebe6',{roughness:.9});}
+function consZone(o,r){if(!r||!r.wz||!['tras','niche'].includes(o.t))return null;try{for(const s of rSides(r)){const G=sideGeo(r,s),d=G.d(o.x,o.z);if(!(d>-.05&&d<o.d/2+.1))continue;const u=G.u(o.x,o.z);
+ for(const z of wzList(r,s)){if(z.m==='pintura'&&z.c===r.wc)continue;const R=wzRect(r,s,z);if(u>=R.u0-.01&&u<=R.u1+.01&&R.y0<.02&&R.y1>=(o.e||0)+o.h-.03)return z;}}}catch(e){}return null;}
+function consRoomMat(o){const r=roomOf(o);if(!r)return mat(o.c||'#eeebe6',{roughness:.9});const z=consZone(o,r);return z?wallMat({wall:z.m,wc:z.c}):wallMat(r);}
 
 const NFIN=[['wall','Igual que la pared (azulejo o pintura)'],['paint','Pintura de otro color'],['wood','Revestida de madera'],['stone','Piedra o porcelánico']];
 const NWOOD=[['Roble natural','#b48a5a'],['Roble claro','#d6c3a3'],['Roble ahumado','#6f5440'],['Nogal','#6b4a33'],['Fresno','#d8bf98']],NSTONE=[['Mármol blanco','#eeeae4'],['Piedra beige','#d8cbb6'],['Gris cemento','#a9a8a4'],['Mármol oscuro veteado','#3a2c24'],['Negro','#26272a']];
