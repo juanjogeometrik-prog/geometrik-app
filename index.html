@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Geometrik 3D"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#1d1d1b"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.json">
 <title>Geometrik · Estudio 3D</title>
+<link rel="artifact-thumbnail" href="lp/thumb.jpg">
+<meta property="og:title" content="Geometrik · Estudio 3D">
+<meta property="og:description" content="Diseña la reforma, enséñala en 3D y cierra el proyecto: planos, cocinas, baños, instalaciones y obra en el navegador.">
+<meta property="og:image" content="https://geometrikestudio3d.com/lp/thumb.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%231e1d1b%22/%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23B8935A%22%20stroke-width%3D%225.5%22%20stroke-linecap%3D%22square%22%3E%3Cpath%20d%3D%22M48%2015H16v34h32V34H33%22/%3E%3Cpath%20d%3D%22M48%2015v7%22/%3E%3C/g%3E%3C/svg%3E">
 <meta name="claude:search" content="Estudio de diseño de Geometrik: programa de diseño de interiores y planos de vivienda en el navegador: cocinas, baños, salones y dormitorios. Se dibujan una o varias habitaciones con muros y tabiques, se colocan muebles de un catálogo en un plano acotado, se generan alzados de cada pared con cotas del mobiliario y se recorre en 3D con materiales. Incluye presupuesto e importación de catálogos de fabricantes. Parecido a Coohom, Planner 5D o un planificador de cocinas.">
 <script src="config.js"></script>
@@ -3971,8 +3976,8 @@ const INST={enc:['Enchufe 16 A','e',.3],enc2:['Enchufe doble','e',.3],encC:['Enc
  af:['Toma de agua fría','f',.55],ac:['Toma de agua caliente','f',.55],des:['Desagüe','f',.45],llave:['Llave de corte','f',1],termo:['Termo eléctrico','f',1.4],cald:['Caldera','f',1.3],baj:['Bajante','f',0],split:['Split de pared','c',2.1],cas:['Cassette de techo','c',2.36],cons:['Consola de suelo','c',.12],tech:['Unidad de techo suspendida','c',2.36],cond:['Máquina de conductos (falso techo)','c',2.32],rimp:['Rejilla de impulsión','c',2.3],rret:['Rejilla de retorno','c',2.3],difu:['Difusor de techo','c',2.56],ext:['Unidad exterior de aire','c',.1],rej:['Rejilla de ventilación','c',2.3]};
 const IGRP={e:'Electricidad',t:'Telecomunicaciones',f:'Fontanería',c:'Climatización'},ISIZE={cua:[.36,.1,.45],termo:[.45,.45,.8],cald:[.42,.34,.7],split:[.8,.22,.28],cas:[.62,.62,.24],cons:[.75,.22,.6],tech:[1,.65,.22],cond:[1,.7,.3],rimp:[.4,.03,.15],rret:[.6,.03,.2],difu:[.45,.45,.03],ext:[.8,.32,.6],baj:[.11,.11,2.6],rej:[.25,.03,.15]};
 function instItems(){return Object.entries(INST).map(([k,[n,g,e]])=>{const s=ISIZE[k]||[.08,.04,.08];return{k:'inst_'+k,t:'inst',it:k,n,w:s[0],d:s[1],h:s[2],e:k==='pl'?2.58:e,c:g==='f'?(k==='ac'?'#c0392b':k==='af'?'#2e6da4':'#7a7f84'):'#ffffff',p:0,m:['pl','baj','cas','cond','difu'].includes(k)?0:1};});}
-function instSym(g,k,R){const ln=(a,b,c,d)=>{g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke();},circ=(x,y,r,f)=>{g.beginPath();g.arc(x,y,r,0,7);if(f){g.fillStyle=f;g.fill();}g.stroke();},txt=(t,x,y,s=.9)=>{g.save();g.font=`800 ${Math.max(6,R*s)}px Jost,system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillStyle=g.strokeStyle;g.fillText(t,x,y);g.restore();};
- g.lineWidth=1.3;g.strokeStyle='#1d2124';
+function instSym(g,k,R,col){const ln=(a,b,c,d)=>{g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke();},circ=(x,y,r,f)=>{g.beginPath();g.arc(x,y,r,0,7);if(f){g.fillStyle=f;g.fill();}g.stroke();},txt=(t,x,y,s=.9)=>{g.save();g.font=`800 ${Math.max(6,R*s)}px Jost,system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillStyle=g.strokeStyle;g.fillText(t,x,y);g.restore();};
+ g.lineWidth=1.3;g.strokeStyle=col||'#1d2124';
  if(k.startsWith('enc')||k==='usb'){const semi=x=>{g.beginPath();g.arc(x,0,R*.7,0,Math.PI);g.stroke();ln(x-R*.7,0,x+R*.7,0);ln(x,R*.7,x,R*1.2);};if(k==='enc2'){semi(-R*.75);semi(R*.75);}else semi(0);if(k==='encC')txt('E',0,R*1.8,.8);if(k==='enc25'){g.beginPath();g.arc(0,0,R*.7,0,Math.PI);g.fillStyle='#1d2124';g.fill();txt('25A',0,R*1.8,.7);}if(k==='encE')txt('IP',0,R*1.8,.7);if(k==='usb')txt('USB',0,R*1.8,.6);}
  else if(k==='tv'){g.strokeRect(-R*.8,R*.1,R*1.6,R*1.1);txt('TV',0,R*.65,.75);}
  else if(k==='rj'){g.beginPath();g.moveTo(-R*.8,R*.1);g.lineTo(R*.8,R*.1);g.lineTo(0,R*1.3);g.closePath();g.stroke();txt('D',0,R*.5,.6);}
@@ -3994,10 +3999,19 @@ function instSym(g,k,R){const ln=(a,b,c,d)=>{g.beginPath();g.moveTo(a,b);g.lineT
  else if(k==='cons'||k==='tech'||k==='cond'||k==='ext'){g.strokeStyle='#2c6e6a';if(k==='cond')g.setLineDash([3,2]);g.strokeRect(-R*2,0,R*4,R*1.3);g.setLineDash([]);txt({cons:'CS',tech:'UT',cond:'UC',ext:'UE'}[k],0,R*.65,.7);}
  else if(k==='rimp'||k==='rret'){g.strokeStyle=k==='rimp'?'#1f6f7d':'#b85a20';g.strokeRect(-R*1.3,0,R*2.6,R*.7);txt(k==='rimp'?'I':'R',0,R*1.4,.7);}
  else if(k==='rej'){g.strokeStyle='#2c6e6a';g.strokeRect(-R,0,R*2,R*.7);for(let i=1;i<4;i++)ln(-R+i*R/2,0,-R+i*R/2,R*.7);}}
-function instPlan(g,o,sc){if(PH!=='inst')return;const R=Math.max(5,Math.min(10,.09*sc));g.save();g.translate(0,-o.d*sc/2);instSym(g,o.it,R);g.restore();}
+function instPlan(g,o,sc){if(PH!=='inst')return;const R=Math.max(5,Math.min(10,.09*sc));g.save();g.translate(0,-o.d*sc/2);instSym(g,o.it,R,CCOL[eCir(o)]);g.restore();}
+const CCOL={C1:'#c9930c',C2:'#2e6da4',C3:'#c0392b',C4:'#8e44ad',C5:'#16a085',C6:'#e67e22',C7:'#34495e',C8:'#a0522d',C9:'#1f7a8c',C10:'#6d7b84'};
+function cirTags(){const by={};for(const o of S.objs){const c=eCir(o);if(!c)continue;(by[c]=by[c]||[]).push(o);}const M=new Map(),ri=r=>r?S.rooms.indexOf(r):99;
+ for(const c in by){by[c].sort((a,b)=>ri(roomOf(a))-ri(roomOf(b))||a.z-b.z||a.x-b.x).forEach((o,i)=>M.set(o.id,c+'.'+(i+1)));}return M;}
 const LIGHT_T=['pendant','downlight','ledstrip','sconce'];
 function instOverlay(g,sc){if(PH!=='inst')return;const R=Math.max(5,Math.min(10,.09*sc));g.save();
- for(const o of S.objs){if(!LIGHT_T.includes(o.t))continue;g.save();g.translate(SX(o.x),SY(o.z));instSym(g,o.t==='sconce'?'pl':'pl',R*.9);g.restore();}
+ for(const o of S.objs){if(!LIGHT_T.includes(o.t))continue;g.save();g.translate(SX(o.x),SY(o.z));instSym(g,o.t==='sconce'?'pl':'pl',R*.9,CCOL.C1);g.restore();}
+ if(!EXP||S.cirTags!==false){const M=cirTags(),fs=Math.max(7,Math.min(10,R*1.05));g.font='700 '+fs+'px Jost,system-ui';g.textAlign='center';g.textBaseline='middle';const used=[];
+  for(const o of S.objs){const t=M.get(o.id);if(!t)continue;let x=SX(o.x)+R*1.5,y=SY(o.z)-R*1.6;for(let k=0;k<6&&used.some(u=>Math.abs(u[0]-x)<26&&Math.abs(u[1]-y)<fs+2);k++)y-=fs+3;used.push([x,y]);const tw=g.measureText(t).width+6,col=CCOL[t.split('.')[0]]||'#333';
+   g.fillStyle='#fff';g.strokeStyle=col;g.lineWidth=1;g.beginPath();g.roundRect?g.roundRect(x-tw/2,y-fs/2-2,tw,fs+4,3):g.rect(x-tw/2,y-fs/2-2,tw,fs+4);g.fill();g.stroke();g.fillStyle=col;g.fillText(t,x,y+.5);}
+  const cs=[...new Set([...M.values()].map(v=>v.split('.')[0]))].sort((a,b)=>+a.slice(1)-+b.slice(1));if(cs.length){const rh=17,W=318,H=cs.length*rh+26,x0=(EXP?EXP.cw:px.canvas.clientWidth)-W-12,y0=(EXP?EXP.ch:px.canvas.clientHeight)-H-12;
+   g.fillStyle='rgba(255,255,255,.94)';g.strokeStyle='#2b3034';g.lineWidth=1;g.fillRect(x0,y0,W,H);g.strokeRect(x0,y0,W,H);g.textAlign='left';g.textBaseline='alphabetic';g.font='800 11px Jost,system-ui';g.fillStyle='#2b3034';g.fillText('CIRCUITOS',x0+8,y0+16);
+   cs.forEach((c,i)=>{const y=y0+24+i*rh;g.fillStyle=CCOL[c];g.fillRect(x0+8,y+3,18,9);g.font='700 10px Jost,system-ui';g.fillStyle=CCOL[c];g.fillText(c,x0+32,y+11);g.font='500 10px Jost,system-ui';g.fillStyle='#2b3034';const n=[...M.values()].filter(v=>v.startsWith(c+'.')).length;g.fillText((ECIR[c]?ECIR[c][0]:'')+' · '+n,x0+62,y+11);});}}
  g.setLineDash([5,4]);g.strokeStyle='rgba(138,90,54,.75)';g.lineWidth=1;
  for(const r of S.rooms){const sw=S.objs.filter(o=>o.t==='inst'&&['int','int2','int3','con','cru'].includes(o.it)&&roomOf(o)===r),lt=S.objs.filter(o=>(LIGHT_T.includes(o.t)||(o.t==='inst'&&(o.it==='pl'||o.it==='apl'||o.it==='plm')))&&roomOf(o)===r);
   for(const s of sw)for(const l of lt){const x1=SX(s.x),y1=SY(s.z),x2=SX(l.x),y2=SY(l.z),mx=(x1+x2)/2+(y2-y1)*.2,my=(y1+y2)/2-(x2-x1)*.2;g.beginPath();g.moveTo(x1,y1);g.quadraticCurveTo(mx,my,x2,y2);g.stroke();}}
