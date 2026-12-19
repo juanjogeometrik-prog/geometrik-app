@@ -1686,8 +1686,10 @@ function drSnap(x,z){const tol=12/V.sc,last=DR&&DR.pts[DR.pts.length-1];let p=sn
  if(!corner)p=[Math.round(x/.05)*.05,Math.round(z/.05)*.05];
  if(DR&&DR.mode==='poly'&&last){const f=DR.pts[0];if(DR.pts.length>=3&&Math.hypot(x-f[0],z-f[1])<tol*1.4)return f.slice();
   const hz=Math.abs(p[0]-last[0])>=Math.abs(p[1]-last[1]);if(hz)p[1]=last[1];else p[0]=last[0];
-  const k=hz?0:1,cand=[...DR.pts.map(q=>q[k]),...S.rooms.flatMap(r=>{const b=rb(r);return k?[b.z0,b.z1]:[b.x0,b.x1];})];let best=null;for(const c of cand)if(Math.abs(c-(k?z:x))<tol&&(best===null||Math.abs(c-(k?z:x))<Math.abs(best-(k?z:x))))best=c;if(best!==null)p[k]=best;}
- if(DR&&DR.mode==='poly'){const tol=12/V.sc,last=DR.pts[DR.pts.length-1];const axes=last?[Math.abs(p[1]-last[1])<1e-6?0:1]:[0,1];for(const ax of axes){const v=drBandSnap(p,ax,tol);if(v!=null)p[ax]=v;}}
+  const k=hz?0:1,cand=[...DR.pts.map(q=>q[k]),...S.rooms.flatMap(r=>{const b=rb(r);return k?[b.z0,b.z1]:[b.x0,b.x1];})];let best=null;try{if(GM()&&S.wg)for(const n of S.wg.n){const c=k?n.z:n.x,lim=Math.max(tol,gNodeT(n)/2+.03);if(Math.abs(c-(k?z:x))<lim&&(best===null||Math.abs(c-(k?z:x))<Math.abs(best-(k?z:x))))best=c;}}catch(e){}
+  if(best===null)for(const c of cand)if(Math.abs(c-(k?z:x))<tol&&(best===null||Math.abs(c-(k?z:x))<Math.abs(best-(k?z:x))))best=c;if(best!==null)p[k]=best;}
+ if(DR&&DR.mode==='poly'){const tol=12/V.sc,last=DR.pts[DR.pts.length-1];const axes=last?[Math.abs(p[1]-last[1])<1e-6?0:1]:[0,1];for(const ax of axes){const v=drBandSnap(p,ax,tol);if(v!=null)p[ax]=v;}
+  try{const q=gSnapPt(x,z,last);if(q)p=q;}catch(e){}}
  return[mm(p[0]),mm(p[1])];}
 /* Piezas rectangulares de cada forma a partir del recuadro y la orientación */
 function shapeRects(mode,a,b,rot){const x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),z0=Math.min(a[1],b[1]),z1=Math.max(a[1],b[1]),W=x1-x0,L=z1-z0,cx=(x0+x1)/2,cz=(z0+z1)/2,hw=mm(W/2),hl=mm(L/2),r=((rot%4)+4)%4;let R;
@@ -5698,7 +5700,7 @@ function kitFill(){if(!S||!S.objs)return false;const before=JSON.stringify(S.obj
 
 /* «Estancia a escuadra»: si no cierras el contorno, las paredes trazadas se quedan como paredes sueltas (no se borran) */
 function drKeepOpen(){if(!DR||DR.mode!=='poly')return false;const P=DR.pts.slice();if(P.length<2){DR.pts=[];return false;}
- try{if(!GM()&&S.rooms.length){gConvert();}gInit();for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1];if(Math.hypot(b[0]-a[0],b[1]-a[1])<.02)continue;gAddWall(a,b,.01,{});}gSync();reflow();rebuildAll();renderRoom();renderProps();commit();toast((P.length-1)+(P.length>2?' paredes guardadas':' pared guardada')+': puedes seguir dibujando o cerrarlas después');}catch(e){console.warn(e);}
+ try{if(!GM()&&S.rooms.length){gConvert();}gInit();for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1];if(Math.hypot(b[0]-a[0],b[1]-a[1])<.02)continue;gLink(gPickW(a),gPickW(b),{});}gSync();reflow();rebuildAll();renderRoom();renderProps();commit();toast((P.length-1)+(P.length>2?' paredes guardadas':' pared guardada')+': puedes seguir dibujando o cerrarlas después');}catch(e){console.warn(e);}
  DR.pts=[];DR.hov=null;redraw();return true;}
 /* Cotas interiores de estancias de paredes libres: toca la medida y escribe la nueva; se mueve la pared del final */
 function roomSideEdit(L,v){if(!GM())return toast('Para cambiar esta medida, toca la pared y cambia su longitud');const r=RM(L.room);if(!r)return;const P=quad(r),n=P.length,a=P[L.i],c=P[(L.i+1)%n],d=P[(L.i+2)%n],len=Math.hypot(c[0]-a[0],c[1]-a[1]),ux=(c[0]-a[0])/len,uz=(c[1]-a[1])/len,delta=v-len;
@@ -6172,7 +6174,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#navCtl [data-nv
 document.addEventListener('keydown',e=>{if(view!=='2d'||e.target.matches('input,textarea,select')||e.metaKey||e.ctrlKey)return;if(e.key==='0'){Z.k=1;Z.px=Z.py=0;redraw();}});
 
 /* Cerrar un contorno junto a estancias existentes: se hace con paredes reales, que comparten muro con las estancias vecinas */
-function drCloseGraph(Q){try{const snap=JSON.stringify({r:S.rooms,w:S.wg||null});if(!GM())gConvert();gInit();const n0=S.rooms.length;for(let i=0;i<Q.length;i++){const a=Q[i],b=Q[(i+1)%Q.length];if(Math.hypot(b[0]-a[0],b[1]-a[1])<.02)continue;if([.2,.5,.8].every(t=>{try{return !!gWallAt(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,.03);}catch(e){return false;}}))continue;gAddWall(a,b,.01,{});}
+function drCloseGraph(Q){try{const snap=JSON.stringify({r:S.rooms,w:S.wg||null});if(!GM())gConvert();gInit();const n0=S.rooms.length;for(let i=0;i<Q.length;i++){const a=Q[i],b=Q[(i+1)%Q.length];if(Math.hypot(b[0]-a[0],b[1]-a[1])<.02)continue;if([.2,.5,.8].every(t=>{try{return !!gWallAt(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,.03);}catch(e){return false;}}))continue;gLink(gPickW(a),gPickW(b),{});}
  GNAME=$('#drType').value||null;gSync();reflow();rebuildAll();renderRoom();renderProps();commit();const nw=S.rooms.length-n0;toast(nw>0?'Estancia creada: '+gName(S.rooms[S.rooms.length-1]):'Paredes añadidas');return true;}catch(e){console.warn(e);return false;}}
 /* Cotas de paredes libres (las que no cierran ninguna estancia) */
 function freeWallCotas(g){if(!GM()||!S.wg)return;g.font='600 '+(10.5*CF).toFixed(1)+'px Jost,system-ui';g.textAlign='center';
@@ -6180,6 +6182,17 @@ function freeWallCotas(g){if(!GM()||!S.wg)return;g.font='600 '+(10.5*CF).toFixed
   const ux=(B.x-A.x)/L,uz=(B.z-A.z)/L,o=gT(w)/2*V.sc+11;let nx=-uz,nz=ux;const cx=(A.x+B.x)/2,cz=(A.z+B.z)/2,bb=bbox(),mx=(bb.X0+bb.X1)/2,mz=(bb.Z0+bb.Z1)/2;if((cx-mx)*nx+(cz-mz)*nz<0){nx=-nx;nz=-nz;}
   const x=SX(cx)+nx*o,y=SY(cz)+nz*o;let an=Math.atan2(uz,ux);if(an>Math.PI/2)an-=Math.PI;if(an<-Math.PI/2)an+=Math.PI;const t=dimTxt(L),tw=g.measureText(t).width+6;
   g.save();g.translate(x,y);g.rotate(an);g.fillStyle='rgba(251,251,249,.9)';g.fillRect(-tw/2,-7,tw,13);g.fillStyle=DIMC;g.fillText(t,0,3);g.restore();}}
+
+/* Detectar muros existentes al dibujar: el punto se lleva al eje del muro o a su esquina */
+function gNodeT(n){let t=0;for(const w of S.wg.w)if(w.a===n.id||w.b===n.id)t=Math.max(t,gT(w));return t;}
+function gSnapPt(x,z,last){if(!GM()||!S.wg||!S.wg.n.length)return null;const px=12/V.sc;let best=null,bd=1e9;
+ const hz0=last?Math.abs(x-last[0])>=Math.abs(z-last[1]):null;for(const n of S.wg.n){if(last&&(hz0?Math.abs(n.z-last[1]):Math.abs(n.x-last[0]))>.003)continue;const d=Math.hypot(n.x-x,n.z-z),lim=Math.max(px,gNodeT(n)/2+.03);if(d<=lim&&d<bd){bd=d;best=[n.x,n.z];}}if(best)return best;
+ let bw=null,bp=null;for(const w of S.wg.w){if(w.bg)continue;const p=gProj(w,x,z),lim=gT(w)/2+Math.max(.02,6/V.sc);if(p.d<=lim&&(!bp||p.d<bp.d)){bw=w;bp=p;}}if(!bp)return null;
+ // si venimos en ortogonal, conservar la coordenada del eje cuando el muro lo permite
+ if(last){const[A,B]=gSeg(bw);const hz=Math.abs(x-last[0])>=Math.abs(z-last[1]);if(hz&&Math.abs(B.x-A.x)<1e-4)return[A.x,last[1]];if(!hz&&Math.abs(B.z-A.z)<1e-4)return[last[0],A.z];}
+ return[bp.x,bp.z];}
+function gPickW(p){const G=gInit();let best=null,bd=1e9;for(const n of G.n){const d=Math.hypot(n.x-p[0],n.z-p[1]),lim=Math.max(.02,gNodeT(n)/2+.03);if(d<=lim&&d<bd){bd=d;best=n;}}if(best)return best;
+ let bw=null,bp=null;for(const w of G.w){if(w.bg)continue;const q=gProj(w,p[0],p[1]);if(q.t>1e-3&&q.t<1-1e-3&&q.d<=gT(w)/2+.03&&(!bp||q.d<bp.d)){bw=w;bp=q;}}if(bw)return gSplit(bw,bp.x,bp.z);return gNew(p[0],p[1]);}
 
 }
 </script>
