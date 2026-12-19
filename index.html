@@ -1300,7 +1300,7 @@ pc.addEventListener('pointermove',e=>{
  if(G.kind==='tool'){if(Math.hypot(sx-G.s[0],sy-G.s[1])>5)G.moved=true;if(!G.moved)return;if(tool==='move'&&G.u0){S.under.ox=G.u0[0]+x-G.w0[0];S.under.oz=G.u0[1]+z-G.w0[1];}else{Z.px=G.p0[0]+sx-G.s[0];Z.py=G.p0[1]+sy-G.s[1];}redraw();return;}
  if(G.kind==='gdraw'){if(Math.hypot(sx-G.s[0],sy-G.s[1])>5)G.moved=true;if(G.moved){Z.px=G.p0[0]+sx-G.s[0];Z.py=G.p0[1]+sy-G.s[1];redraw();}return;}
  if(G.kind==='gbulge'){if(!G.moved&&Math.hypot(sx-G.s[0],sy-G.s[1])<3)return;vFreeze();G.moved=true;const[A,B]=gSeg(G.w),dx=B.x-A.x,dz=B.z-A.z,c=Math.hypot(dx,dz)||1,v=(x-(A.x+B.x)/2)*(-dz/c)+(z-(A.z+B.z)/2)*(dx/c);let bg=Math.round(v*100)/100;bg=clamp(bg,-c*.75,c*.75);if(Math.abs(bg)<.04)delete G.w.bg;else G.w.bg=bg;gSync();redraw();return;}
- if(G.kind==='gnode'){if(!G.moved&&Math.hypot(sx-G.s[0],sy-G.s[1])<4)return;vFreeze();if(!G.moved){try{gnDetach(G);}catch(e){}WSEL=null;$('#quick').style.display='none';}G.moved=true;const[X,Z2]=gSnapNode(G.n,x,z);G.n.x=X;G.n.z=Z2;if(G.det&&G.det.length)inval();else gSync();redraw();return;}
+ if(G.kind==='gnode'){if(!G.moved&&Math.hypot(sx-G.s[0],sy-G.s[1])<4)return;vFreeze();if(!G.moved){try{gnDetach(G);}catch(e){}WSEL=null;$('#quick').style.display='none';}G.moved=true;let[X,Z2]=gSnapNode(G.n,x,z);try{[X,Z2]=gOrtho(G.n,X,Z2);}catch(e){}G.n.x=X;G.n.z=Z2;if(G.det&&G.det.length)inval();else gSync();redraw();return;}
  if(G.kind==='gwdrag'){if(!G.moved&&Math.hypot(sx-G.s[0],sy-G.s[1])<6)return;vFreeze();if(!G.moved){try{gwDetach(G);}catch(e){console.warn(e);}const[A,B]=gSeg(G.w);G.A=[A,A.x,A.z];G.B=[B,B.x,B.z];const dx=B.x-A.x,dz=B.z-A.z,L=Math.hypot(dx,dz)||1;G.nrm=[-dz/L,dx/L];WSEL=null;$('#quick').style.display='none';}G.moved=true;const st=S.grid?.05:.01;let d=(x-G.w0[0])*G.nrm[0]+(z-G.w0[1])*G.nrm[1];d=Math.round(d/st)*st;try{d=gwSnapD(G,d,(x-G.w0[0])*G.nrm[0]+(z-G.w0[1])*G.nrm[1]);}catch(e){}G.d=d;for(const[n,ox,oz]of[G.A,G.B]){n.x=mm(ox+G.nrm[0]*d);n.z=mm(oz+G.nrm[1]*d);}if(G.det&&G.det.length)inval();else gSync();redraw();return;}
  if(G.kind==='wdrag'){if(!G.moved&&Math.hypot(sx-G.s[0],sy-G.s[1])<6)return;if(!G.grp){const w=wallAt(...G.w0,0);if(!w){G.kind='pan';G.p0=[Z.px,Z.py];return;}vFreeze();wdStart(G,w);$('#quick').style.display='none';WSEL=null;}G.moved=true;wdApply(G,G.ax==='x'?z-G.w0[1]:x-G.w0[0]);return;}
  if(G.kind==='pan'&&G.box){if(Math.hypot(sx-G.s[0],sy-G.s[1])>5)G.moved=true;if(G.moved){BOX=[G.s,[sx,sy]];G.w1=[x,z];redraw();}return;}
@@ -6410,6 +6410,10 @@ function gwSnapD(G,d,raw){const w=G.w,[A0,B0]=[G.A,G.B],ax=A0[1],az=A0[2],nx=G.n
 
 // arrastrar el extremo de la pared seleccionada sin mover los muros que llegan a ese punto
 function gnDetach(G){const w=WSEL&&WSEL.g!=null?gW(WSEL.g):null;if(!w||(w.a!==G.n.id&&w.b!==G.n.id))return;const others=gWallsAt(G.n.id,w);if(!others.length)return;const end=w.a===G.n.id?'a':'b',nn=gNew(G.n.x,G.n.z);w[end]=nn.id;G.det=[{nn,old:G.n.id,host:null}];G.n=nn;}
+
+// al mover un extremo, las paredes casi rectas se quedan rectas (horizontal o vertical)
+function gOrtho(n,X,Z){if(typeof SHIFTK!=='undefined'&&SHIFTK)return[X,Z];const k=Math.tan(7*Math.PI/180);for(const w of S.wg.w){if(w.bg||(w.a!==n.id&&w.b!==n.id))continue;const o=gN(w.a===n.id?w.b:w.a);if(!o)continue;const dx=X-o.x,dz=Z-o.z;if(Math.abs(dx)<k*Math.abs(dz))X=o.x;else if(Math.abs(dz)<k*Math.abs(dx))Z=o.z;}return[mm(X),mm(Z)];}
+var SHIFTK=false;document.addEventListener('keydown',e=>{if(e.key==='Shift')SHIFTK=true;});document.addEventListener('keyup',e=>{if(e.key==='Shift')SHIFTK=false;});
 
 }
 </script>
