@@ -2163,12 +2163,6 @@ function dxfSection(D,s,ox,oy){const E=secExtent(s);if(!E)return 0;const{D:SD,S0
   if(lv.i>0){let iv=[[Math.min(...lv.rooms.map(R=>R.iv[0]))-S.te,Math.max(...lv.rooms.map(R=>R.iv[1]))+S.te]];for(const H of lv.holes)iv=sub(iv,H[0],H[1]);for(const[p,q]of iv){const a=T(p,y0-sl),b=T(q,y0);D.rect('FORJADOS',a[0],a[1],b[0],b[1],true);}}
   const m=T(S1+.4,y0);D.line('COTAS',[m[0]-.2,m[1]],[m[0]+1.2,m[1]]);D.text('COTAS',[m[0]+.6,m[1]+.12],.1,lvFmt(y0)+' '+lv.n,0);}
  D.text('TEXTOS',T((S0+S1)/2,E.Y1+.6),.28,'Sección '+s.n+'-'+s.n+"'");return S1-S0;}
-async function exportDXF(){const P=PRI(),U=P.dxfu==='mm'?1000:P.dxfu==='cm'?100:1,D=dxfDoc(U),c0=(lvInit(),S.lvc);let ox=0,maxH=0;
- try{for(const lid of lvPrintList(P)){lvSwap(lid);const B=bbox(),W=B.X1-B.X0;dxfPlan(D,ox-B.X0,0,(S.levels.length>1?S.levels[lvIdx(lid)].n:(P.planta||'Planta'))+' · distribución');ox+=W+4;maxH=Math.max(maxH,B.Z1);}}finally{lvSwap(c0);inval();}
- let sx=0;const sy=-(maxH+4);for(const s of secList()){if(P.secs&&P.secs[s.id]===false)continue;const E=secExtent(s);if(!E)continue;const w=dxfSection(D,s,sx,sy-E.Y1-1);sx+=w+5;}
- const txt=D.out(),bytes=new Uint8Array(txt.length);for(let i=0;i<txt.length;i++){const c=txt.charCodeAt(i);bytes[i]=c<256?c:63;}
- if(!window.JSZip)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');const name=fileBase().replace(/^Desglose/,'Planos'),zip=new JSZip();zip.file(name+'.dxf',bytes);zip.file('LEEME.txt','Planos exportados desde Geometrik.\r\nAbre el archivo .dxf con AutoCAD, BricsCAD o LibreCAD. Unidades: '+(U===1?'metros':U===100?'centimetros':'milimetros')+'.\r\nCapas: MUROS, HUECOS, MOBILIARIO, ESTANCIAS, TEXTOS, COTAS, INSTALACIONES, ESCALERAS, FORJADOS, SECCION.\r\n');
- const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE'});await saveFile(name+' DXF.zip',blob);return blob;}
 /* ---------- Impresión de planos a escala (PDF) ---------- */
 const PXMM=8,VPX=.264583,PAPERS={A4:[297,210],A3:[420,297]};
 const STK='estudio3d-estudio-v1';let STU={};try{STU=JSON.parse(localStorage.getItem(STK)||'{}')||{};}catch(e){STU={};}
@@ -2258,7 +2252,7 @@ ${S.levels&&S.levels.length>1?`<h4>Plantas de la vivienda</h4><div class="chks">
  <div class="row" style="margin-top:8px">${inp('year','Año',P.year)}</div>
  <h4>Estudio (se recuerda en este dispositivo)</h4><div class="row">${inp('arq','Autor / arquitecto',STU.arq,'st')}${inp('stu','Estudio',STU.stu,'st')}${inp('l1','Web',STU.l1,'st')}</div>
  <div class="row" style="margin-top:8px">${inp('l2','Teléfonos',STU.l2,'st')}${inp('l3','Email',STU.l3,'st')}<label class="btn" style="align-self:end;text-align:center">${STU.logo?'Cambiar logo':'Subir logo'}<input type="file" id="logoIn" accept="image/*" hidden></label></div>
- <div class="btns" style="margin:16px 0 4px"><button class="btn pri" data-pr="pdf">Descargar PDF</button><button class="btn" data-pr="dxf">Exportar DXF (AutoCAD)</button><button class="btn" data-pr="prev">Vista previa</button><button class="btn" data-pr="close">Cerrar</button></div>`;}
+ <div class="btns" style="margin:16px 0 4px"><button class="btn pri" data-pr="pdf">Descargar PDF</button><button class="btn" data-pr="dxf">Exportar para AutoCAD (DXF/DWG)</button><button class="btn" data-pr="prev">Vista previa</button><button class="btn" data-pr="close">Cerrar</button></div>`;}
 $('#prForm').addEventListener('change',e=>{const t=e.target,P=PRI();
  if(t.dataset.pp){P[t.dataset.pp]=t.dataset.pp==='scale'?+t.value:t.value.slice(0,80);commit();if(t.dataset.pp==='units')redraw();return;}
  if(t.dataset.st){STU[t.dataset.st]=t.value.slice(0,80);try{localStorage.setItem(STK,JSON.stringify(STU));}catch(_){}cloudPut('studio',{data:STU,upd:bumpLocal('stu')},2500);return;}
@@ -5757,6 +5751,93 @@ function outTick(p){if(!R3)return;const k=((S&&S.outv)||'mar')+'|'+((S&&S.amb)||
  if(OUTK!==k&&!OUTL){OUTL=true;outTex(k).then(t=>{R3.out.material.map=t;R3.out.material.needsUpdate=true;OUTK=k;OUTL=false;}).catch(e=>{console.warn('exterior',e);OUTK=k;OUTL=false;});}
  const r=roomAt(p.x,p.z),inside=!!(r&&p.y>0&&p.y<(r.ft||r.h||2.6)+.05)&&S.objs.some(o=>o.t==='window'||o.t==='balc');R3.out.visible=inside&&!!R3.out.material.map;
  if(inside){const B=bbox();R3.out.position.set((B.X0+B.X1)/2,1.45,(B.Z0+B.Z1)/2);R3.out.rotation.y=(S.outRot||0)*D2R;}}
+
+/* ---------- Exportar para AutoCAD: copia vectorial de lo que dibuja la app, con capas y cada elemento como BLOQUE ---------- */
+let REC=null;
+const CADCOL={MUROS:7,PUERTAS:30,VENTANAS:4,HUECOS:4,MOBILIARIO:8,COCINA:32,BANO:150,CLIMA:5,ILUMINACION:2,INSTALACIONES:1,CONSTRUCCION:33,REVESTIMIENTOS:9,COTAS:3,TEXTOS:7,OBRA:6,TECHOS:41,ALZADOS:7,SECCIONES:7,GENERAL:7,RELLENOS:252};
+function cadLayer(o){const t=o.t,n=(o.n||'').toLowerCase();if(t==='door')return'PUERTAS';if(t==='window')return'VENTANAS';if(OPEN(t))return'HUECOS';if(t==='inst')return'INSTALACIONES';if(LIGHT_T.includes(t))return'ILUMINACION';if(CONST_T.includes(t))return'CONSTRUCCION';
+ if(/radiador|split|aire acond|conducto|rejilla|m[aá]quina|caldera|difusor|cassette|consola|unidad (exterior|techo)/.test(n))return'CLIMA';
+ if(/lavabo|inodoro|ducha|mampara|bañera|bid[eé]|toallero|espejo|termost|plato|sanitario/.test(n)||t==='svan')return'BANO';
+ if(t==='mod'||t==='kpanel'||t==='ctop'||t==='hood'||/cocina|placa|fregadero|campana|horno|encimera|columna|lavavajillas|frigor|microondas|regleta/.test(n))return'COCINA';return'MOBILIARIO';}
+function cadRec(){const R={ents:[],stack:[],lay:'GENERAL',frames:[],m:[1,0,0,1,0,0],st:[],path:[],sub:null,dash:false,clip:null,font:'10px sans-serif',textAlign:'start',textBaseline:'alphabetic',fillStyle:'#000',strokeStyle:'#000',lineWidth:1,globalAlpha:1,lineCap:'butt',lineJoin:'miter',canvas:{width:4000,height:4000},imageSmoothingEnabled:true,shadowBlur:0,shadowColor:'',globalCompositeOperation:'source-over',lineDashOffset:0,miterLimit:10,direction:'ltr'};
+ const T=(x,y)=>{const m=R.m;return[m[0]*x+m[2]*y+m[4],m[1]*x+m[3]*y+m[5]];},mul=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[1]*b[2]+a[3]*b[3],a[0]*b[4]+a[2]*b[5]+a[4],a[1]*b[4]+a[3]*b[5]+a[5]];
+ const out=e=>{e.L=R.lay;e.dash=R.dash;(R.frames.length?R.frames[R.frames.length-1].ents:R.ents).push(e);};
+ const ns=()=>{R.sub={p:[],c:false};R.path.push(R.sub);};
+ const inClip=(a)=>{const C=R.clip;if(!C)return true;let s=0;for(let i=0;i<C.length;i++){const p=C[i],q=C[(i+1)%C.length],cr=(q[0]-p[0])*(a[1]-p[1])-(q[1]-p[1])*(a[0]-p[0]);if(!s)s=Math.sign(cr)||0;else if(cr*s<-1e-6)return false;}return true;};
+ const clipSeg=(a,b)=>{const C=R.clip;if(!C)return[a,b];let t0=0,t1=1;const d=[b[0]-a[0],b[1]-a[1]];let ori=0;for(let i=0;i<C.length;i++){const p=C[i],q=C[(i+1)%C.length];ori+=(q[0]-p[0])*(q[1]+p[1]);}const sg=ori>0?1:-1;
+  for(let i=0;i<C.length;i++){const p=C[i],q=C[(i+1)%C.length],nx=-(q[1]-p[1])*sg,ny=(q[0]-p[0])*sg,num=nx*(a[0]-p[0])+ny*(a[1]-p[1]),den=nx*d[0]+ny*d[1];if(Math.abs(den)<1e-12){if(num<0)return null;continue;}const t=-num/den;if(den>0)t0=Math.max(t0,t);else t1=Math.min(t1,t);if(t0>t1)return null;}
+  return[[a[0]+d[0]*t0,a[1]+d[1]*t0],[a[0]+d[0]*t1,a[1]+d[1]*t1]];};
+ const emitPath=(fillMode)=>{for(const s of R.path){if(s.circ&&!R.clip&&!fillMode){out({k:'C',c:s.circ[0],r:s.circ[1]});continue;}const P=s.p;if(P.length<2)continue;
+   if(R.clip){const n=P.length+(s.c?0:-1);for(let i=0;i<n;i++){const g=clipSeg(P[i],P[(i+1)%P.length]);if(g&&Math.hypot(g[1][0]-g[0][0],g[1][1]-g[0][1])>.01)out({k:'L',a:g[0],b:g[1]});}continue;}
+   if(P.length===2&&!s.c)out({k:'L',a:P[0],b:P[1]});else out({k:'P',p:P.slice(),c:s.c||fillMode});}};
+ const arcPts=(cx,cy,rx,ry,rot,a0,a1,ccw)=>{let sw=a1-a0;if(!ccw&&sw<0)sw+=Math.PI*2*Math.ceil(-sw/(Math.PI*2));if(ccw&&sw>0)sw-=Math.PI*2*Math.ceil(sw/(Math.PI*2));if(!ccw&&a1-a0>=Math.PI*2)sw=Math.PI*2;if(ccw&&a0-a1>=Math.PI*2)sw=-Math.PI*2;
+  const n=Math.max(6,Math.ceil(Math.abs(sw)/(Math.PI/24))),cr=Math.cos(rot),sr=Math.sin(rot),pts=[];for(let i=0;i<=n;i++){const a=a0+sw*i/n,x=rx*Math.cos(a),y=ry*Math.sin(a);pts.push(T(cx+x*cr-y*sr,cy+x*sr+y*cr));}return{pts,full:Math.abs(Math.abs(sw)-Math.PI*2)<1e-6};};
+ const sc=()=>Math.sqrt(Math.abs(R.m[0]*R.m[3]-R.m[1]*R.m[2]));
+ Object.assign(R,{
+  save(){R.st.push({m:R.m.slice(),clip:R.clip,dash:R.dash,font:R.font,ta:R.textAlign,tb:R.textBaseline,fs:R.fillStyle,ss:R.strokeStyle,lw:R.lineWidth,ga:R.globalAlpha});},
+  restore(){const s=R.st.pop();if(!s)return;R.m=s.m;R.clip=s.clip;R.dash=s.dash;R.font=s.font;R.textAlign=s.ta;R.textBaseline=s.tb;R.fillStyle=s.fs;R.strokeStyle=s.ss;R.lineWidth=s.lw;R.globalAlpha=s.ga;},
+  setTransform(a,b,c,d,e,f){if(a&&typeof a==='object')R.m=[a.a,a.b,a.c,a.d,a.e,a.f];else R.m=[a,b,c,d,e,f];},resetTransform(){R.m=[1,0,0,1,0,0];},getTransform(){const m=R.m;return new DOMMatrix([m[0],m[1],m[2],m[3],m[4],m[5]]);},
+  transform(a,b,c,d,e,f){R.m=mul(R.m,[a,b,c,d,e,f]);},translate(x,y){R.m=mul(R.m,[1,0,0,1,x,y]);},scale(x,y){R.m=mul(R.m,[x,0,0,y,0,0]);},rotate(t){const c=Math.cos(t),s=Math.sin(t);R.m=mul(R.m,[c,s,-s,c,0,0]);},
+  beginPath(){R.path=[];R.sub=null;},moveTo(x,y){ns();R.sub.p.push(T(x,y));},lineTo(x,y){if(!R.sub)ns();R.sub.p.push(T(x,y));},closePath(){if(R.sub){R.sub.c=true;const f=R.sub.p[0];ns();if(f)R.sub.p.push(f);}},
+  rect(x,y,w,h){ns();R.sub.p.push(T(x,y),T(x+w,y),T(x+w,y+h),T(x,y+h));R.sub.c=true;ns();},
+  roundRect(x,y,w,h,r){r=Math.min(+(Array.isArray(r)?r[0]:r)||0,Math.abs(w)/2,Math.abs(h)/2);if(!r)return R.rect(x,y,w,h);ns();const add=(cx,cy,a0)=>{for(let i=0;i<=4;i++){const a=a0+i*Math.PI/8;R.sub.p.push(T(cx+r*Math.cos(a),cy+r*Math.sin(a)));}};add(x+w-r,y+r,-Math.PI/2);add(x+w-r,y+h-r,0);add(x+r,y+h-r,Math.PI/2);add(x+r,y+r,Math.PI);R.sub.c=true;ns();},
+  arc(x,y,r,a0,a1,ccw){const A=arcPts(x,y,r,r,0,a0,a1,ccw);if(A.full&&(!R.sub||R.sub.p.length===0)&&Math.abs(Math.abs(R.m[0])-Math.abs(R.m[3]))<1e-6&&Math.abs(R.m[1]+R.m[2])<1e-6){ns();R.sub.p=A.pts;R.sub.c=true;R.sub.circ=[T(x,y),r*sc()];ns();return;}if(!R.sub)ns();R.sub.p.push(...A.pts);},
+  ellipse(x,y,rx,ry,rot,a0,a1,ccw){const A=arcPts(x,y,rx,ry,rot,a0,a1,ccw);if(!R.sub)ns();R.sub.p.push(...A.pts);if(A.full){R.sub.c=true;}},
+  arcTo(x1,y1,x2,y2){R.lineTo(x1,y1);},quadraticCurveTo(cx,cy,x,y){const L=R.sub&&R.sub.p[R.sub.p.length-1];if(!L){R.moveTo(x,y);return;}const im=R.inv(),p0=[im[0]*L[0]+im[2]*L[1]+im[4],im[1]*L[0]+im[3]*L[1]+im[5]];for(let i=1;i<=8;i++){const t=i/8,u=1-t;R.sub.p.push(T(u*u*p0[0]+2*u*t*cx+t*t*x,u*u*p0[1]+2*u*t*cy+t*t*y));}},
+  bezierCurveTo(c1x,c1y,c2x,c2y,x,y){const L=R.sub&&R.sub.p[R.sub.p.length-1];if(!L){R.moveTo(x,y);return;}const im=R.inv(),p0=[im[0]*L[0]+im[2]*L[1]+im[4],im[1]*L[0]+im[3]*L[1]+im[5]];for(let i=1;i<=10;i++){const t=i/10,u=1-t;R.sub.p.push(T(u*u*u*p0[0]+3*u*u*t*c1x+3*u*t*t*c2x+t*t*t*x,u*u*u*p0[1]+3*u*u*t*c1y+3*u*t*t*c2y+t*t*t*y));}},
+  inv(){const[a,b,c,d,e,f]=R.m,det=a*d-b*c||1;return[d/det,-b/det,-c/det,a/det,(c*f-d*e)/det,(b*e-a*f)/det];},
+  stroke(p){if(p&&p._rec){const keep=R.path;R.path=p._rec;emitPath(false);R.path=keep;return;}if(R.globalAlpha<.15)return;emitPath(false);},
+  fill(){if(typeof R.fillStyle!=='string'||R.globalAlpha<.3)return;const c=R.fillStyle.trim().toLowerCase();let L=.5;try{const x=new THREE.Color(c.startsWith('rgba')?c.replace(/rgba\(([^,]+),([^,]+),([^,]+),[^)]+\)/,'rgb($1,$2,$3)'):c);L=.2126*x.r+.7152*x.g+.0722*x.b;}catch(e){}if(L>.55)return;const l0=R.lay;R.lay=R.lay==='MUROS'?'MUROS':'RELLENOS';emitPath(true);R.lay=l0;},
+  strokeRect(x,y,w,h){const k=R.path,s=R.sub;R.path=[];R.rect(x,y,w,h);emitPath(false);R.path=k;R.sub=s;},fillRect(){},clearRect(){},
+  clip(){const s=R.path.find(q=>q.p.length>=3);if(s)R.clip=s.p.slice();},
+  setLineDash(a){R.dash=!!(a&&a.length);},getLineDash(){return R.dash?[4,3]:[];},
+  measureText(t){const px=parseFloat((R.font.match(/([\d.]+)px/)||[0,10])[1]);return{width:String(t).length*px*.56,actualBoundingBoxAscent:px*.75,actualBoundingBoxDescent:px*.2};},
+  fillText(t,x,y){t=String(t);if(!t.trim()||R.globalAlpha<.2)return;const px=parseFloat((R.font.match(/([\d.]+)px/)||[0,10])[1]),m=R.m,p=T(x,y),h=px*sc(),ang=-Math.atan2(m[1],m[0])*180/Math.PI;if(R.clip&&!inClip(p))return;
+   const ha={left:0,start:0,center:1,right:2,end:2}[R.textAlign]||0,va={alphabetic:0,bottom:1,ideographic:1,middle:2,top:3,hanging:3}[R.textBaseline]||0;const l0=R.lay;if(R.lay==='GENERAL')R.lay='TEXTOS';out({k:'T',p,h,t,ang,ha,va});R.lay=l0;},
+  strokeText(){},drawImage(){},putImageData(){},getImageData(){return{data:new Uint8ClampedArray(4)};},createImageData(w,h){return{data:new Uint8ClampedArray(4*w*h)};},
+  createPattern(){return{setTransform(){}};},createLinearGradient(){return{addColorStop(){}};},createRadialGradient(){return{addColorStop(){}};},createConicGradient(){return{addColorStop(){}};},isPointInPath(){return false;}});
+ return R;}
+function cadWrap(fn,lay,obj){return function(...a){if(!REC)return fn.apply(this,a);const l0=REC.lay;REC.lay=typeof lay==='function'?lay(...a):lay;let fr=null;if(obj){const o=a[1];if(o&&o.id!=null){fr={o,ents:[],L:REC.lay};REC.frames.push(fr);}}
+ try{return fn.apply(this,a);}finally{if(fr){REC.frames.pop();if(fr.ents.length)(REC.frames.length?REC.frames[REC.frames.length-1].ents:REC.ents).push({k:'B',o:fr.o,ents:fr.ents,L:fr.L});}REC.lay=l0;}};}
+sym=cadWrap(sym,(g,o)=>cadLayer(o),true);drawCotas=cadWrap(drawCotas,'COTAS');instOverlay=cadWrap(instOverlay,'INSTALACIONES');drawWallsK=cadWrap(drawWallsK,'MUROS');winLabels=cadWrap(winLabels,'TEXTOS');drawWorks=cadWrap(drawWorks,'OBRA');drawCeil=cadWrap(drawCeil,'TECHOS');wzPlan=cadWrap(wzPlan,'REVESTIMIENTOS');
+function cadCapture(draw,map){const R=cadRec();REC=R;const cv={getContext:()=>R,width:4000,height:4000};EXP=null;try{draw(cv);}finally{REC=null;EXP=null;}return{ents:R.ents,map};}
+function cadPlan(ph,lid){const sc=100,B=bboxFor(ph),cw=(B.X1-B.X0)*sc+400,ch=(B.Z1-B.Z0)*sc+400,ph0=PH;let V0=null;
+ const r=cadCapture(cv=>{EXP={cv,cw,ch,dpr:1,sc};PH=ph;try{drawPlan();V0=Object.assign({},V);}finally{PH=ph0;}});const Vc=V0;r.map=(p)=>[(p[0]-Vc.ox)/Vc.sc,-(p[1]-Vc.oy)/Vc.sc];r.B={x0:B.X0,x1:B.X1,y0:-B.Z1,y1:-B.Z0};r.objFrame=o=>({x:o.x,y:-o.z,r:o.r});return r;}
+function cadDraw(fn,cw,ch,sc){const r=cadCapture(cv=>{EXP={cv,cw,ch,dpr:1,sc};fn();});r.map=p=>[p[0]/sc,-p[1]/sc];let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;const walk=E=>{for(const e of E){const P=e.k==='L'?[e.a,e.b]:e.k==='P'?e.p:e.k==='T'||e.k==='C'?[e.p||e.c]:[];if(e.k==='B')walk(e.ents);for(const q of P){const m=r.map(q);x0=Math.min(x0,m[0]);x1=Math.max(x1,m[0]);y0=Math.min(y0,m[1]);y1=Math.max(y1,m[1]);}}};walk(r.ents);r.B={x0,x1,y0,y1};return r;}
+function cadDXF(sheets,U){const E=[],BL=[],blocks=new Map(),lay=new Set(['0']),f=v=>(Math.round(v*U*10000)/10000).toString(),P=(A,c,v)=>A.push(String(c),String(v));
+ const enc=t=>String(t).replace(/[\r\n]+/g,' ').replace(/[−–—]/g,'-').replace(/[″“”]/g,'"').replace(/[‘’]/g,"'").replace(/×/g,'x').replace(/✓/g,'').replace(/[^\x20-\xFF€]/g,'');
+ const ent=(A,e,L,X)=>{L=L||e.L||'0';lay.add(L);const lt=e.dash?['6','DASHED']:[];const q=X;
+  if(e.k==='L'){const a=q(e.a),b=q(e.b);A.push('0','LINE','8',L,...lt);P(A,10,f(a[0]));P(A,20,f(a[1]));P(A,30,0);P(A,11,f(b[0]));P(A,21,f(b[1]));P(A,31,0);}
+  else if(e.k==='P'){A.push('0','POLYLINE','8',L,...lt);P(A,66,1);P(A,10,0);P(A,20,0);P(A,30,0);P(A,70,e.c?1:0);let last=null;for(const v of e.p){const m=q(v);if(last&&Math.abs(m[0]-last[0])<1e-6&&Math.abs(m[1]-last[1])<1e-6)continue;last=m;A.push('0','VERTEX','8',L);P(A,10,f(m[0]));P(A,20,f(m[1]));P(A,30,0);}A.push('0','SEQEND','8',L);}
+  else if(e.k==='C'){const c=q(e.c);A.push('0','CIRCLE','8',L,...lt);P(A,10,f(c[0]));P(A,20,f(c[1]));P(A,30,0);P(A,40,f(e.r*e.s));}
+  else if(e.k==='T'){const p=q(e.p),t=enc(e.t);if(!t.trim())return;A.push('0','TEXT','8',L);P(A,10,f(p[0]));P(A,20,f(p[1]));P(A,30,0);P(A,40,f(Math.max(.01,e.h*e.s)));P(A,1,t);if(Math.abs(e.ang+e.rot)>.01)P(A,50,((e.ang+e.rot)%360).toFixed(3));if(e.ha||e.va){P(A,72,e.ha);P(A,73,e.va);P(A,11,f(p[0]));P(A,21,f(p[1]));P(A,31,0);}}};
+ let n=0;for(const S0 of sheets){const{r,ox,oy,title}=S0,M=p=>{const m=r.map(p);return[m[0]+ox,m[1]+oy];},s=1/(r.sc||100);
+  const emit=(list)=>{for(const e of list){if(e.k==='B'){const fr=r.objFrame?r.objFrame(e.o):null;if(!fr){emit(e.ents);continue;}const c=Math.cos(fr.r*D2R),sn=Math.sin(fr.r*D2R),loc=p=>{const m=r.map(p),dx=m[0]-fr.x,dy=m[1]-fr.y;return[dx*c+dy*sn,-dx*sn+dy*c];};
+     const L2=[];const tmp=[];for(const x of e.ents){if(x.k==='B')continue;ent(tmp,Object.assign({},x,{s,rot:-fr.r}),'0',loc);}const sig=tmp.join('|');let h=5381;for(let i=0;i<sig.length;i++)h=((h*33)^sig.charCodeAt(i))>>>0;
+     let nm=blocks.get(sig);if(!nm){nm=(String(e.o.n||e.o.t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9_]/g,'_').slice(0,26)||'ELEM')+'_'+h.toString(36).toUpperCase();blocks.set(sig,nm);BL.push('0','BLOCK','8','0','2',nm,'70','0','10','0','20','0','30','0','3',nm,...tmp,'0','ENDBLK','8','0');}
+     const ip=[fr.x+ox,fr.y+oy];lay.add(e.L);E.push('0','INSERT','8',e.L,'2',nm);P(E,10,f(ip[0]));P(E,20,f(ip[1]));P(E,30,0);if(Math.abs(fr.r)>.001)P(E,50,(((fr.r%360)+360)%360).toFixed(3));n++;}
+    else ent(E,Object.assign({},e,{s,rot:0}),null,M);}};
+  emit(r.ents);if(title){lay.add('TEXTOS');E.push('0','TEXT','8','TEXTOS');P(E,10,f(ox+(r.B.x0+r.B.x1)/2));P(E,20,f(oy+r.B.y0-1.1));P(E,30,0);P(E,40,f(.3));P(E,1,enc(title));P(E,72,1);P(E,73,0);P(E,11,f(ox+(r.B.x0+r.B.x1)/2));P(E,21,f(oy+r.B.y0-1.1));P(E,31,0);}}
+ const H=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1009','9','$DWGCODEPAGE','3','ANSI_1252','9','$INSUNITS','70',U===1?'6':U===100?'5':'4','9','$LTSCALE','40','1','0','ENDSEC',
+  '0','SECTION','2','TABLES','0','TABLE','2','LTYPE','70','2','0','LTYPE','2','CONTINUOUS','70','0','3','Solid line','72','65','73','0','40','0.0','0','LTYPE','2','DASHED','70','0','3','__ __ __','72','65','73','2','40',f(.08),'49',f(.05),'49',f(-.03),'0','ENDTAB',
+  '0','TABLE','2','LAYER','70',String(lay.size)];for(const L of lay)H.push('0','LAYER','2',L,'70','0','62',String(CADCOL[L]||7),'6','CONTINUOUS');
+ H.push('0','ENDTAB','0','TABLE','2','STYLE','70','1','0','STYLE','2','STANDARD','70','0','40','0','41','1','50','0','71','0','42','0.2','3','txt','4','','0','ENDTAB','0','ENDSEC','0','SECTION','2','BLOCKS',...BL,'0','ENDSEC','0','SECTION','2','ENTITIES');
+ return{txt:H.concat(E,['0','ENDSEC','0','EOF']).join('\r\n'),inserts:n,blocks:blocks.size,layers:[...lay].filter(l=>l!=='0')};}
+async function exportDXF(){const P=PRI(),U=P.dxfu==='mm'?1000:P.dxfu==='cm'?100:1,c0=(lvInit(),S.lvc),sheets=[],sel0=sel,rs0=roomSel;sel=null;roomSel=false;let ox=0,oy=0,maxW=0;
+ try{const phs=Object.keys(PTITLE).filter(ph=>(P.plans||{ref:true})[ph]&&phaseAvail(ph));if(!phs.length)phs.push('ref');
+  for(const lid of lvPrintList(P)){lvSwap(lid);const ln=S.levels.length>1?S.levels[lvIdx(lid)].n:(P.planta||'Planta');for(const ph of phs){const r=cadPlan(ph,lid);const w=r.B.x1-r.B.x0;sheets.push({r,ox:ox-(sheets.length?r.B.x0:0)+(sheets.length?0:0),oy:0,title:ln+' · '+PTITLE[ph]});if(!sheets.length-1){}ox+=(sheets.length===1?r.B.x1:w)+6;}}}
+ finally{lvSwap(c0);inval();}
+ if(sheets.length){sheets[0].ox=0;let x=sheets[0].r.B.x1+6;for(let i=1;i<sheets.length;i++){sheets[i].ox=x-sheets[i].r.B.x0;x+=sheets[i].r.B.x1-sheets[i].r.B.x0+6;}}
+ let minY=Math.min(...sheets.map(s=>s.r.B.y0))-4,ex=sheets.length?sheets[0].r.B.x0:0,rowH=0;
+ for(const r0 of S.rooms){for(const sd of rSides(r0)){if(!P.elev[r0.id+'|'+sd])continue;const len=sideGeo(r0,sd).len,sc=100,cw=len*sc+2*S.te*sc+130,ch=r0.h*sc+150,e0=Object.assign({},elev);elev.room=r0.id;elev.side=sd;let r;try{r=cadDraw(()=>drawElev(),cw,ch,sc);}finally{Object.assign(elev,e0);}
+   const w=r.B.x1-r.B.x0,h=r.B.y1-r.B.y0;sheets.push({r,ox:ex-r.B.x0,oy:minY-r.B.y1,title:'Alzado · '+r0.n+' · '+(SL[sd]||sd).split(' · ')[0]});ex+=w+3;rowH=Math.max(rowH,h);}}
+ minY-=rowH+4;let sx=sheets.length?sheets[0].r.B.x0:0;
+ for(const s of secList()){if(P.secs&&P.secs[s.id]===false)continue;const E2=secExtent(s);if(!E2)continue;const sc=100,cw=(E2.S1-E2.S0)*sc+70+150,ch=(E2.Y1-E2.Y0)*sc+50+70,s0=secCur;secCur=s.id;let r;try{r=cadDraw(()=>drawSection(),cw,ch,sc);}finally{secCur=s0;}sheets.push({r,ox:sx-r.B.x0,oy:minY-r.B.y1,title:'Sección '+s.n+'-'+s.n+"'"});sx+=r.B.x1-r.B.x0+4;}
+ sel=sel0;roomSel=rs0;const D=cadDXF(sheets,U),txt=D.txt,bytes=new Uint8Array(txt.length);for(let i=0;i<txt.length;i++){const c=txt.charCodeAt(i);bytes[i]=c===8364?128:c<256?c:63;}
+ inval();redraw();
+ if(!window.JSZip)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');const name=fileBase().replace(/^Desglose/,'Planos'),zip=new JSZip();zip.file(name+'.dxf',bytes);
+ zip.file('LEEME.txt','Planos exportados desde Geometrik para AutoCAD, BricsCAD, ZWCAD o LibreCAD.\r\n\r\n1. Abre '+name+'.dxf con tu programa de CAD.\r\n2. Para tenerlo en DWG: Archivo > Guardar como > Dibujo (.dwg).\r\n\r\nUnidades: '+(U===1?'metros':U===100?'centimetros':'milimetros')+'.\r\nCada mueble, puerta, ventana, sanitario, mecanismo o maquina es un BLOQUE ('+D.blocks+' bloques distintos, '+D.inserts+' insertados): se pueden mover, girar, copiar o contar con el comando de bloques.\r\nCapas: '+D.layers.join(', ')+'.\r\nLa planta de distribucion conserva las coordenadas reales del proyecto; las demas fases, alzados y secciones se colocan al lado y debajo.\r\n');
+ const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE'});await saveFile(name+' AutoCAD.zip',blob);toast('Planos para AutoCAD: '+D.blocks+' bloques en '+D.layers.length+' capas');return{blob,D};}
 
 }
 </script>
