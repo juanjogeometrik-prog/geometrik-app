@@ -1300,8 +1300,8 @@ pc.addEventListener('pointermove',e=>{
  if(G.kind==='tool'){if(Math.hypot(sx-G.s[0],sy-G.s[1])>5)G.moved=true;if(!G.moved)return;if(tool==='move'&&G.u0){S.under.ox=G.u0[0]+x-G.w0[0];S.under.oz=G.u0[1]+z-G.w0[1];}else{Z.px=G.p0[0]+sx-G.s[0];Z.py=G.p0[1]+sy-G.s[1];}redraw();return;}
  if(G.kind==='gdraw'){if(Math.hypot(sx-G.s[0],sy-G.s[1])>5)G.moved=true;if(G.moved){Z.px=G.p0[0]+sx-G.s[0];Z.py=G.p0[1]+sy-G.s[1];redraw();}return;}
  if(G.kind==='gbulge'){if(!G.moved&&Math.hypot(sx-G.s[0],sy-G.s[1])<3)return;vFreeze();G.moved=true;const[A,B]=gSeg(G.w),dx=B.x-A.x,dz=B.z-A.z,c=Math.hypot(dx,dz)||1,v=(x-(A.x+B.x)/2)*(-dz/c)+(z-(A.z+B.z)/2)*(dx/c);let bg=Math.round(v*100)/100;bg=clamp(bg,-c*.75,c*.75);if(Math.abs(bg)<.04)delete G.w.bg;else G.w.bg=bg;gSync();redraw();return;}
- if(G.kind==='gnode'){if(!G.moved&&Math.hypot(sx-G.s[0],sy-G.s[1])<4)return;vFreeze();if(!G.moved){WSEL=null;$('#quick').style.display='none';}G.moved=true;const[X,Z2]=gSnapNode(G.n,x,z);G.n.x=X;G.n.z=Z2;gSync();redraw();return;}
- if(G.kind==='gwdrag'){if(!G.moved&&Math.hypot(sx-G.s[0],sy-G.s[1])<6)return;vFreeze();if(!G.moved){const[A,B]=gSeg(G.w);G.A=[A,A.x,A.z];G.B=[B,B.x,B.z];const dx=B.x-A.x,dz=B.z-A.z,L=Math.hypot(dx,dz)||1;G.nrm=[-dz/L,dx/L];WSEL=null;$('#quick').style.display='none';}G.moved=true;const st=S.grid?.05:.01;let d=(x-G.w0[0])*G.nrm[0]+(z-G.w0[1])*G.nrm[1];d=Math.round(d/st)*st;G.d=d;for(const[n,ox,oz]of[G.A,G.B]){n.x=mm(ox+G.nrm[0]*d);n.z=mm(oz+G.nrm[1]*d);}gSync();redraw();return;}
+ if(G.kind==='gnode'){if(!G.moved&&Math.hypot(sx-G.s[0],sy-G.s[1])<4)return;vFreeze();if(!G.moved){try{gnDetach(G);}catch(e){}WSEL=null;$('#quick').style.display='none';}G.moved=true;const[X,Z2]=gSnapNode(G.n,x,z);G.n.x=X;G.n.z=Z2;if(G.det&&G.det.length)inval();else gSync();redraw();return;}
+ if(G.kind==='gwdrag'){if(!G.moved&&Math.hypot(sx-G.s[0],sy-G.s[1])<6)return;vFreeze();if(!G.moved){try{gwDetach(G);}catch(e){console.warn(e);}const[A,B]=gSeg(G.w);G.A=[A,A.x,A.z];G.B=[B,B.x,B.z];const dx=B.x-A.x,dz=B.z-A.z,L=Math.hypot(dx,dz)||1;G.nrm=[-dz/L,dx/L];WSEL=null;$('#quick').style.display='none';}G.moved=true;const st=S.grid?.05:.01;let d=(x-G.w0[0])*G.nrm[0]+(z-G.w0[1])*G.nrm[1];d=Math.round(d/st)*st;try{d=gwSnapD(G,d,(x-G.w0[0])*G.nrm[0]+(z-G.w0[1])*G.nrm[1]);}catch(e){}G.d=d;for(const[n,ox,oz]of[G.A,G.B]){n.x=mm(ox+G.nrm[0]*d);n.z=mm(oz+G.nrm[1]*d);}if(G.det&&G.det.length)inval();else gSync();redraw();return;}
  if(G.kind==='wdrag'){if(!G.moved&&Math.hypot(sx-G.s[0],sy-G.s[1])<6)return;if(!G.grp){const w=wallAt(...G.w0,0);if(!w){G.kind='pan';G.p0=[Z.px,Z.py];return;}vFreeze();wdStart(G,w);$('#quick').style.display='none';WSEL=null;}G.moved=true;wdApply(G,G.ax==='x'?z-G.w0[1]:x-G.w0[0]);return;}
  if(G.kind==='pan'&&G.box){if(Math.hypot(sx-G.s[0],sy-G.s[1])>5)G.moved=true;if(G.moved){BOX=[G.s,[sx,sy]];G.w1=[x,z];redraw();}return;}
  if(G.kind==='pan'){if(Math.hypot(sx-G.s[0],sy-G.s[1])>5)G.moved=true;if(G.moved){Z.px=G.p0[0]+sx-G.s[0];Z.py=G.p0[1]+sy-G.s[1];redraw();}return;}
@@ -1318,7 +1318,7 @@ pc.addEventListener('pointermove',e=>{
 function endGesture(){if(!G)return;const g=G;G=null;vThaw();
  if(g.kind==='gdraw'){if(!g.moved){if(g.btn===2){if(GDR){GDR.last=null;gBar();redraw();}}else gDrawTap(...g.w0);}return;}
  if(g.kind==='gbulge'){if(g.moved){const id=g.w.id;gAfter();WSEL={g:id,pos:gMid(g.w)};const q=$('#quick');q.classList.add('wallm');q.style.display='flex';renderProps();redraw();quickPos();}return;}
- if(g.kind==='gnode'||g.kind==='gwdrag'){if(!g.moved){WSEL=null;if(!selectWallAt(...g.w0)){roomSel=false;select(null);}redraw();return;}gAfter();if(g.kind==='gwdrag'){WSEL={g:g.w.id,pos:[g.w0[0]+g.nrm[0]*g.d,g.w0[1]+g.nrm[1]*g.d]};const q=$('#quick');q.classList.add('wallm');q.style.display='flex';renderProps();redraw();quickPos();toast('Pared desplazada '+Math.round(Math.abs(g.d)*100)+' cm');}return;}if(g.kind==='wdrag'){if(!g.moved){WSEL=null;if(!selectWallAt(...g.w0)){roomSel=false;select(null);}redraw();return;}reflow();rebuildAll();redraw();renderRoom();commit();const p=g.ax==='x'?[g.w0[0],g.w0[1]+g.d]:[g.w0[0]+g.d,g.w0[1]];WSEL=null;selectWallAt(...p);toast('Pared desplazada '+Math.round(Math.abs(g.d)*100)+' cm');return;}if(g.kind==='resize'&&!g.moved&&g.w0){WSEL=null;if(selectWallAt(...g.w0))return;}
+ if(g.kind==='gnode'||g.kind==='gwdrag'){if(!g.moved){if(g.det)try{gwReattach(g);}catch(e){}WSEL=null;if(!selectWallAt(...g.w0)){roomSel=false;select(null);}redraw();return;}if(g.det)try{gwReattach(g);}catch(e){console.warn(e);}gAfter();if(g.kind==='gwdrag'){WSEL={g:g.w.id,pos:[g.w0[0]+g.nrm[0]*g.d,g.w0[1]+g.nrm[1]*g.d]};const q=$('#quick');q.classList.add('wallm');q.style.display='flex';renderProps();redraw();quickPos();toast('Pared desplazada '+Math.round(Math.abs(g.d)*100)+' cm');}return;}if(g.kind==='wdrag'){if(!g.moved){WSEL=null;if(!selectWallAt(...g.w0)){roomSel=false;select(null);}redraw();return;}reflow();rebuildAll();redraw();renderRoom();commit();const p=g.ax==='x'?[g.w0[0],g.w0[1]+g.d]:[g.w0[0]+g.d,g.w0[1]];WSEL=null;selectWallAt(...p);toast('Pared desplazada '+Math.round(Math.abs(g.d)*100)+' cm');return;}if(g.kind==='resize'&&!g.moved&&g.w0){WSEL=null;if(selectWallAt(...g.w0))return;}
  if(g.kind==='tool'){if(!g.moved)toolTap(...g.w0);else if(tool==='move')commit();return;}
  if(g.kind==='pan'&&g.box&&g.moved){const end=BOX?BOX[1]:null;BOX=null;boxSelect(g.w0,g.w1||g.w0,end);return;}
  if(g.kind==='pan'&&g.nav){pc.classList.remove('grabbing');return;}
@@ -6390,6 +6390,27 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   d.addEventListener('click',f);d.addEventListener('keydown',f);t.before(d);}}catch(e){console.warn(e);}return r;};}
 {const b=document.createElement('button');b.id='hpBtn';b.type='button';b.innerHTML='<i>?</i>Ayuda';b.setAttribute('aria-label','Ayuda');b.title='Ayuda: escribe qué quieres hacer';b.addEventListener('click',()=>hpOpen());document.body.appendChild(b);
  try{if($('#home').classList.contains('on'))renderHome();}catch(e){}}
+/* Mover un tabique sin arrastrar los muros a los que llega: sus extremos se sueltan y deslizan por el muro que tocan */
+function gWallsAt(id,ex){return S.wg.w.filter(o=>o!==ex&&(o.a===id||o.b===id));}
+function gwDetach(G){const w=G.w;G.det=[];for(const end of['a','b']){const id=w[end],others=gWallsAt(id,w);if(!others.length)continue;const n=gN(id),[A,B]=gSeg(w),ux=B.x-A.x,uz=B.z-A.z,L=Math.hypot(ux,uz)||1;
+  let host=null,best=1;for(const o of others){const[P,Q]=gSeg(o),vx=Q.x-P.x,vz=Q.z-P.z,M=Math.hypot(vx,vz)||1,c=Math.abs((ux*vx+uz*vz)/(L*M));if(c<best){best=c;host=o;}}
+  const nn=gNew(n.x,n.z);w[end]=nn.id;G.det.push({nn,old:id,host:best<.3?host:null});}}
+function gwReattach(g){const G=S.wg;for(const D of g.det||[]){const nn=gN(D.nn.id);if(!nn)continue;const old=gN(D.old);const rew=to=>{for(const w of G.w){if(w.a===nn.id)w.a=to.id;if(w.b===nn.id)w.b=to.id;}G.n=G.n.filter(o=>o!==nn);};
+  if(old&&Math.hypot(nn.x-old.x,nn.z-old.z)<.01){rew(old);continue;}
+  let bw=null,bp=null;for(const w of G.w){if(w.bg||w.a===nn.id||w.b===nn.id)continue;const p=gProj(w,nn.x,nn.z);if(p.d<=gT(w)/2+.02&&(!bp||p.d<bp.d)){bw=w;bp=p;}}
+  if(bw){if(bp.t<=1e-3||bp.t>=1-1e-3){const e=gN(bp.t<.5?bw.a:bw.b);rew(e);}else{const m=gSplit(bw,bp.x,bp.z);rew(m);}continue;}
+  if(old&&D.host){const props={};['t','k'].forEach(k=>{if(D.host[k]!=null)props[k]=D.host[k];});G.w.push(Object.assign({id:G.id++,a:old.id,b:nn.id},props));}}
+ g.det=null;}
+// el desplazamiento se engancha a esquinas y caras de muros paralelos (alinear con la esquina interior)
+function gwSnapD(G,d,raw){const w=G.w,[A0,B0]=[G.A,G.B],ax=A0[1],az=A0[2],nx=G.nrm[0],nz=G.nrm[1],tw=gT(w)/2,tol=8/V.sc,ids=new Set([w.a,w.b,...(G.det||[]).map(D=>D.old)]);let best=null,bd=tol;
+ const tryc=c=>{const e=Math.abs(raw-c);if(e<bd){bd=e;best=c;}};
+ for(const o of S.wg.w){if(o===w)continue;const[P,Q]=gSeg(o);if(!P||!Q)continue;const vx=Q.x-P.x,vz=Q.z-P.z,M=Math.hypot(vx,vz)||1;if(Math.abs(vx*nx+vz*nz)/M>.02)continue;const c=(P.x-ax)*nx+(P.z-az)*nz,to=gT(o)/2;[c,c+to+tw,c-to-tw,c+to-tw,c-to+tw].forEach(tryc);}
+ for(const m of S.wg.n){if(ids.has(m.id))continue;tryc((m.x-ax)*nx+(m.z-az)*nz);}
+ return best===null?d:mm(best);}
+
+// arrastrar el extremo de la pared seleccionada sin mover los muros que llegan a ese punto
+function gnDetach(G){const w=WSEL&&WSEL.g!=null?gW(WSEL.g):null;if(!w||(w.a!==G.n.id&&w.b!==G.n.id))return;const others=gWallsAt(G.n.id,w);if(!others.length)return;const end=w.a===G.n.id?'a':'b',nn=gNew(G.n.x,G.n.z);w[end]=nn.id;G.det=[{nn,old:G.n.id,host:null}];G.n=nn;}
+
 }
 </script>
 </body>
