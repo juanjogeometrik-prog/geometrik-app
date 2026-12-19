@@ -6329,24 +6329,38 @@ function hpFind(q){const raw=hpN(q).split(' ').filter(Boolean),W=[...new Set(raw
    if(v){s+=v;h++;all.add(w);}}return{g:x.g,s:s*(h/W.length),h};}).filter(x=>x.s>0).sort((a,b)=>b.s-a.s);
  best=L.length?L[0].s:0;return{L:L.filter(x=>x.s>=best*.45).slice(0,5),W,ok:L.length>0&&(L[0].h/W.length>.5||L[0].h/W.length===.5&&best>=3),best};}
 /* --- registro local de lo que no se supo responder (se adjunta, a la vista, al escribir a una persona) --- */
-function hpMiss(q){q=String(q||'').trim().slice(0,160);if(q.length<3)return;const L=hpLS('geo-ayuda-sin',[]),o=L.find(x=>hpN(x.q)===hpN(q));if(o)o.n++;else L.unshift({q,n:1,d:new Date().toISOString().slice(0,10)});hpSet('geo-ayuda-sin',L.slice(0,40));}
+function hpMiss(q){q=String(q||'').trim().slice(0,160);if(q.length<3)return;const L=hpLS('geo-ayuda-sin',[]),o=L.find(x=>hpN(x.q)===hpN(q));if(o)o.n++;else L.unshift({q,n:1,d:new Date().toISOString().slice(0,10)});hpSet('geo-ayuda-sin',L.slice(0,40));
+ if(CLOUD&&!hpLS('geo-ayuda-noenv',0)){const C=hpLS('geo-ayuda-cola',[]);C.push({p:hpClean(q),s:STEP});hpSet('geo-ayuda-cola',C.slice(-40));hpSend();}}
+/* Envío anónimo de la pregunta: sin cuenta, nombre, proyecto ni identificador. Si la tabla aún no existe o no hay red, se queda en cola. */
+const hpClean=q=>q.replace(/\S+@\S+/g,'…').replace(/\+?\d([\s.\-]?\d){6,}[A-Za-z]?/g,'…');
+let HPSND=false;async function hpSend(){if(HPSND||!CLOUD||hpLS('geo-ayuda-noenv',0))return;HPSND=true;try{for(let i=0;i<40;i++){const x=hpLS('geo-ayuda-cola',[])[0];if(!x)break;
+  const r=await fetch(CLOUD.url+'/rest/v1/rpc/ayuda_pregunta',{method:'POST',headers:{apikey:CLOUD.anon,'Content-Type':'application/json'},body:JSON.stringify(x)});if(!r.ok)break;hpSet('geo-ayuda-cola',hpLS('geo-ayuda-cola',[]).slice(1));}}catch(e){}HPSND=false;}
+function hpPriv(){const off=!!hpLS('geo-ayuda-noenv',0);return`<button class="hplk" data-hp="back">← Volver</button><h4 class="hpt">Privacidad de la ayuda</h4>
+<p><b>Qué guardamos.</b> Si buscas algo que la ayuda no sabe responder, o contestas que no te ha servido, guardamos el texto de la pregunta, el paso de la app y cuántas veces se ha hecho.</p>
+<p><b>Qué no guardamos.</b> No la unimos a tu nombre, correo, cuenta ni proyectos. Antes de guardarla borramos los correos y los números largos. Aun así, no escribas datos personales en el buscador.</p>
+<p><b>Para qué.</b> Solo para mejorar la ayuda, por nuestro interés legítimo en que la app se entienda. No se usa para publicidad.</p>
+<p><b>Cuánto tiempo.</b> Borramos una pregunta cuando pasan 12 meses sin que nadie la repita.</p>
+<p><b>Quién.</b> El responsable es Geometrik (Juan José Barquero). Los datos se alojan en Supabase, nuestro proveedor de base de datos, que puede registrar datos técnicos de conexión por seguridad.</p>
+<p><b>Tus derechos.</b> Puedes pedir acceso, rectificación, supresión, limitación u oposición en ${HPMAIL}, y reclamar ante la Agencia Española de Protección de Datos (aepd.es). Como no guardamos quién hizo cada pregunta, quizá necesitemos que nos digas qué escribiste.</p>
+<label class="tog" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="hpOk"${off?'':' checked'}> Guardar mis preguntas sin respuesta para mejorar la ayuda</label>`;}
 let HPQ='',HPV=null;
 function hpOpen(v){if(v!==undefined)HPV=v;let b=$('#hpBox');if(!b){b=document.createElement('div');b.id='hpBox';b.setAttribute('role','dialog');b.setAttribute('aria-label','Ayuda');
-  b.innerHTML='<div class="hph"><b>Ayuda</b><button data-hp="x" aria-label="Cerrar ayuda">✕</button></div><form class="hps"><input type="search" id="hpQ" enterkeyhint="search" autocomplete="off" placeholder="¿Qué quieres hacer?" aria-label="Escribe tu pregunta"><button class="btn pri" type="submit">Buscar</button></form><div id="hpIn" aria-live="polite"></div><div class="hpf"><span>Asistente automático</span><button data-hp="per">Escribir a una persona</button></div>';
+  b.innerHTML='<div class="hph"><b>Ayuda</b><button data-hp="x" aria-label="Cerrar ayuda">✕</button></div><form class="hps"><input type="search" id="hpQ" enterkeyhint="search" autocomplete="off" placeholder="¿Qué quieres hacer?" aria-label="Escribe tu pregunta"><button class="btn pri" type="submit">Buscar</button></form><div id="hpIn" aria-live="polite"></div><div class="hpf"><span>Asistente automático'+(CLOUD?' · <button data-hp="priv" style="color:inherit;text-decoration:underline;font-weight:500">Privacidad</button>':'')+'</span><button data-hp="per">Escribir a una persona</button></div>';
   document.body.appendChild(b);
   b.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')hpClose();});
   b.querySelector('form').addEventListener('submit',e=>{e.preventDefault();HPQ=$('#hpQ').value;const r=hpFind(HPQ);if(HPQ.trim()&&!r.ok)hpMiss(HPQ);HPV=null;hpDraw();try{if(matchMedia('(max-width:640px)').matches)$('#hpQ').blur();}catch(_){}});
   $('#hpQ').addEventListener('input',e=>{HPQ=e.target.value;HPV=null;hpDraw();});
-  b.addEventListener('click',hpClick);}
+  b.addEventListener('click',hpClick);b.addEventListener('change',e=>{if(e.target.id!=='hpOk')return;hpSet('geo-ayuda-noenv',e.target.checked?0:1);if(!e.target.checked)hpSet('geo-ayuda-cola',[]);});hpSend();}
  b.classList.add('on');hpDraw();if(innerWidth>900)setTimeout(()=>$('#hpQ').focus(),60);}
 function hpClose(){const b=$('#hpBox');if(b)b.classList.remove('on');}
 function hpEntry(g){return`<button class="hplk" data-hp="back">← Todas las respuestas</button><h4 class="hpt">${esc(g.t)}</h4><ol class="hpol">${g.s.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${g.w?`<p class="hpw">${esc(g.w)}</p>`:''}<div class="btns">${g.a?`<button class="btn pri" data-hpgo="${g.i}">${esc(g.a[0])}</button>`:''}${g.v?`<button class="btn" data-hpv="${g.v}">▶ Ver el vídeo (${TUTS.find(t=>t[0]===g.v)[3]})</button>`:''}${g.p?'<button class="btn" data-hp="per">Escribir a una persona</button>':''}</div><p class="hpm" id="hpFb">¿Te ha servido? <button class="hplk" data-hp="si" style="margin:0 12px">Sí</button><button class="hplk" data-hp="no">No</button></p>`;}
 function hpDraw(){const el=$('#hpIn');if(!el)return;el.scrollTop=0;
  if(HPV==='per'){el.innerHTML=hpPerson();return;}
+ if(HPV==='priv'){el.innerHTML=hpPriv();return;}
  if(HPV==='fp'){el.innerHTML=fpFull();return;}
  const g=HPV&&HG.find(x=>x.i===HPV);if(g){el.innerHTML=hpEntry(g);return;}
  const q=HPQ.trim();if(q.length<2){const top={plan:['dibujar','importar','puerta','medida'],obra:['derribo','techo','electrica','clima'],mob:['bano','cocina','ducha','medidamod'],fin:['suelo','azulejo','ceramica','color'],luz:['render','luces','tres','renderlento'],doc:['imprimir','mediciones','dosier','autocad']}[STEP]||['dibujar','importar','bano','cocina'],hm=$('#home').classList.contains('on');
-  el.innerHTML=`<p class="hpm">Escribe con tus palabras, por ejemplo «¿cómo hago una ducha a ras?».</p><h4>Primeros pasos</h4><p>${FPS&&FPS.pid===S.pid&&!FPS.end?'Sigues con '+FP[FPS.kind].n+'.':'Te llevo de la mano hasta terminar tu primer proyecto.'}</p><div class="btns">${FPS&&FPS.pid===S.pid&&!FPS.end?'<button class="btn pri" data-hp="fp">Continuar</button>':'<button class="btn pri" data-fp="bano">Mi primer baño</button><button class="btn pri" data-fp="cocina">Mi primera cocina</button>'}</div><h4>${hm?'Para empezar':'En este paso'}</h4>${(hm?['dibujar','importar','plantilla','guardar']:top).map(i=>HG.find(x=>x.i===i)).map(hpQ).join('')}<button class="hpq" data-hp="all">Ver todos los temas (${HG.length})</button><button class="hpq" data-tut="">▶ Tutoriales en vídeo</button>`;return;}
+  el.innerHTML=`<p class="hpm">Escribe con tus palabras, por ejemplo «¿cómo hago una ducha a ras?».${CLOUD&&!hpLS('geo-ayuda-noenv',0)?' Si no sabemos responder, guardamos la pregunta sin tu nombre para mejorar la ayuda. No escribas datos personales.':''}</p><h4>Primeros pasos</h4><p>${FPS&&FPS.pid===S.pid&&!FPS.end?'Sigues con '+FP[FPS.kind].n+'.':'Te llevo de la mano hasta terminar tu primer proyecto.'}</p><div class="btns">${FPS&&FPS.pid===S.pid&&!FPS.end?'<button class="btn pri" data-hp="fp">Continuar</button>':'<button class="btn pri" data-fp="bano">Mi primer baño</button><button class="btn pri" data-fp="cocina">Mi primera cocina</button>'}</div><h4>${hm?'Para empezar':'En este paso'}</h4>${(hm?['dibujar','importar','plantilla','guardar']:top).map(i=>HG.find(x=>x.i===i)).map(hpQ).join('')}<button class="hpq" data-hp="all">Ver todos los temas (${HG.length})</button><button class="hpq" data-tut="">▶ Tutoriales en vídeo</button>`;return;}
  const r=hpFind(q);let cat=[];try{cat=searchItems(r.W.length?hpN(q).split(' ').filter(w=>!HPSTOP.has(w)).join(' '):'');}catch(e){}
  const ok=r.ok;
  el.innerHTML=(ok?r.L.map(x=>hpQ(x.g)).join(''):`<p>No tengo una respuesta segura para esto. Prueba con otras palabras o escríbenos.</p>${r.L.slice(0,3).map(x=>hpQ(x.g)).join('')}<div class="btns"><button class="btn pri" data-hp="per">Escribir a una persona</button></div>`)+(cat.length&&cat.length<400&&r.W.length?`<h4>En el catálogo</h4><button class="hpq" data-hpc="${esc(hpN(q).split(' ').filter(w=>!HPSTOP.has(w)).join(' '))}">${cat.length} elemento${cat.length===1?'':'s'}: ${esc(cat.slice(0,3).map(k=>(K[k]||k||{}).n||'').filter(Boolean).join(', '))}${cat.length>3?'…':''}</button>`:'');}
@@ -6363,7 +6377,7 @@ function hpClick(e){const b=e.target.closest('button');if(!b)return;const d=b.da
  if(d.fp){fpStart(d.fp);return;}
  if(d.fpgo!==undefined){hpClose();fpGo(+d.fpgo);return;}
  if(d.fpt!==undefined){const k=FP[FPS.kind].L[+d.fpt].k;FPS.done[k]=!FPS.done[k];fpSave();fpBar();hpDraw();return;}
- switch(d.hp){case'x':hpClose();break;case'back':HPV=null;hpDraw();break;case'per':HPV='per';hpDraw();break;case'fp':HPV='fp';hpDraw();break;
+ switch(d.hp){case'x':hpClose();break;case'back':HPV=null;hpDraw();break;case'per':HPV='per';hpDraw();break;case'fp':HPV='fp';hpDraw();break;case'priv':HPV='priv';hpDraw();break;
   case'all':$('#hpIn').innerHTML='<button class="hplk" data-hp="back">← Volver</button>'+HG.map(hpQ).join('');$('#hpIn').scrollTop=0;break;
   case'si':$('#hpFb').textContent='Gracias.';break;
   case'no':hpMiss(HPQ.trim()||(HG.find(x=>x.i===HPV)||{}).t);$('#hpFb').innerHTML='Sentimos no haberlo resuelto. <button class="hplk" data-hp="per" style="margin-left:8px">Escribir a una persona</button>';break;
