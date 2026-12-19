@@ -1238,7 +1238,7 @@ function drawPlanCore(W){
 function chandles(r){if(r.pg)return[];if(r.qd){const Q=quad(r);return[['NW',SX(Q[0][0]),SY(Q[0][1])],['NE',SX(Q[1][0]),SY(Q[1][1])],['SE',SX(Q[2][0]),SY(Q[2][1])],['SW',SX(Q[3][0]),SY(Q[3][1])]];}const b=rb(r);return[['NW',SX(b.x0),SY(b.z0)],['NE',SX(b.x1),SY(b.z0)],['SW',SX(b.x0),SY(b.z1)],['SE',SX(b.x1),SY(b.z1)]];}
 function handles(r){if(r.qd||r.pg)return[];const b=rb(r);return[['N',SX(r.x),SY(b.z0)],['S',SX(r.x),SY(b.z1)],['W',SX(b.x0),SY(r.z)],['E',SX(b.x1),SY(r.z)]];}
 function drawCotas(g){
- if(!S.rooms.length)return;CF=EXP?1:clamp(V.sc/95,.62,1);
+ CF=EXP?1:clamp(V.sc/95,.62,1);try{freeWallCotas(g);}catch(e){}if(!S.rooms.length)return;
  const B=bbox(),X={x:SX,y:SY},te=S.te,tol=.05;let minZ=1e9,maxZ=-1e9,minX=1e9,maxX=-1e9;
  for(const r of S.rooms){const b=rb(r);minZ=Math.min(minZ,b.z0);maxZ=Math.max(maxZ,b.z1);minX=Math.min(minX,b.x0);maxX=Math.max(maxX,b.x1);}
  const pick=(f)=>S.rooms.filter(f).map(rb);
@@ -1706,6 +1706,7 @@ function drClean(P){let Q=P.filter((p,i)=>{const q=P[(i+1)%P.length];return Math
 function drClose(){const P=DR.pts.slice();if(P.length<3){toast('Hacen falta al menos tres puntos');return;}const f=P[0],l=P[P.length-1];
  if(Math.abs(f[0]-l[0])>1e-6&&Math.abs(f[1]-l[1])>1e-6){const pl=P[P.length-2],hz=Math.abs(pl[1]-l[1])<1e-6;P.push(hz?[l[0],f[1]]:[f[0],l[1]]);}
  const Q=drClean(P);let A=0;for(let i=0;i<Q.length;i++){const a=Q[i],b=Q[(i+1)%Q.length];A+=a[0]*b[1]-b[0]*a[1];}if(Q.length<4||Math.abs(A/2)<.5){toast('El contorno no forma una estancia válida');return;}
+ if(S.rooms.length||GM()){if(drCloseGraph(Q)){DR.pts=[];DR.hov=null;drMsg();return;}}
  const R=rectsOf(Q);if(!R.length){toast('No se pudo cerrar el contorno: revisa que las paredes no se crucen');return;}DR.pts=[];DR.hov=null;drMake(R);drMsg();}
 function rectsOf(Q){const xs=[...new Set(Q.map(p=>Math.round(p[0]*1e4)/1e4))].sort((a,b)=>a-b),E=[];for(let i=0;i<Q.length;i++){const a=Q[i],b=Q[(i+1)%Q.length];if(Math.abs(a[1]-b[1])<1e-6)E.push([Math.min(a[0],b[0]),Math.max(a[0],b[0]),a[1]]);}
  const out=[];let open=[];for(let i=0;i<xs.length-1;i++){const xm=(xs[i]+xs[i+1])/2,zs=E.filter(e=>e[0]<xm&&e[1]>xm).map(e=>e[2]).sort((a,b)=>a-b);if(zs.length%2)return[];const iv=[];for(let k=0;k<zs.length;k+=2)if(zs[k+1]-zs[k]>1e-4)iv.push([zs[k],zs[k+1]]);
@@ -6169,6 +6170,16 @@ document.addEventListener('click',e=>{const b=e.target.closest('#navCtl [data-nv
  if(k==='fit'){Z.k=1;Z.px=Z.py=0;redraw();return;}
  zoomAt(r.width/2,r.height/2,Z.k*(k==='in'?1.25:1/1.25));});
 document.addEventListener('keydown',e=>{if(view!=='2d'||e.target.matches('input,textarea,select')||e.metaKey||e.ctrlKey)return;if(e.key==='0'){Z.k=1;Z.px=Z.py=0;redraw();}});
+
+/* Cerrar un contorno junto a estancias existentes: se hace con paredes reales, que comparten muro con las estancias vecinas */
+function drCloseGraph(Q){try{const snap=JSON.stringify({r:S.rooms,w:S.wg||null});if(!GM())gConvert();gInit();const n0=S.rooms.length;for(let i=0;i<Q.length;i++){const a=Q[i],b=Q[(i+1)%Q.length];if(Math.hypot(b[0]-a[0],b[1]-a[1])<.02)continue;if([.2,.5,.8].every(t=>{try{return !!gWallAt(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,.03);}catch(e){return false;}}))continue;gAddWall(a,b,.01,{});}
+ GNAME=$('#drType').value||null;gSync();reflow();rebuildAll();renderRoom();renderProps();commit();const nw=S.rooms.length-n0;toast(nw>0?'Estancia creada: '+gName(S.rooms[S.rooms.length-1]):'Paredes añadidas');return true;}catch(e){console.warn(e);return false;}}
+/* Cotas de paredes libres (las que no cierran ninguna estancia) */
+function freeWallCotas(g){if(!GM()||!S.wg)return;g.font='600 '+(10.5*CF).toFixed(1)+'px Jost,system-ui';g.textAlign='center';
+ for(const w of S.wg.w){if(w.L||w.R||w.bg)continue;const[A,B]=gSeg(w);if(!A||!B)continue;const L=Math.hypot(B.x-A.x,B.z-A.z);if(L<.05||L*V.sc<26)continue;
+  const ux=(B.x-A.x)/L,uz=(B.z-A.z)/L,o=gT(w)/2*V.sc+11;let nx=-uz,nz=ux;const cx=(A.x+B.x)/2,cz=(A.z+B.z)/2,bb=bbox(),mx=(bb.X0+bb.X1)/2,mz=(bb.Z0+bb.Z1)/2;if((cx-mx)*nx+(cz-mz)*nz<0){nx=-nx;nz=-nz;}
+  const x=SX(cx)+nx*o,y=SY(cz)+nz*o;let an=Math.atan2(uz,ux);if(an>Math.PI/2)an-=Math.PI;if(an<-Math.PI/2)an+=Math.PI;const t=dimTxt(L),tw=g.measureText(t).width+6;
+  g.save();g.translate(x,y);g.rotate(an);g.fillStyle='rgba(251,251,249,.9)';g.fillRect(-tw/2,-7,tw,13);g.fillStyle=DIMC;g.fillText(t,0,3);g.restore();}}
 
 }
 </script>
