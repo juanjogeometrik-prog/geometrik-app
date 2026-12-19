@@ -156,7 +156,7 @@ body.pres header,body.pres #rail,body.pres .side,body.pres #panelL,body.pres #pa
   <div class="float" id="drawBar" style="display:none">
     <div id="drMsg"></div>
     <div class="cb dmodes"><button data-dm="rect">▭ Rectángulo</button><button data-dm="L">L</button><button data-dm="T">T</button><button data-dm="poly">✎ Paredes</button><button data-d="rot">↻ Girar forma</button></div>
-    <div class="cr" id="drPoly"><input type="number" id="drLen" inputmode="decimal" placeholder="Longitud (cm)" aria-label="Longitud de la pared en cm"><button data-dir="u" aria-label="Arriba">↑</button><button data-dir="d" aria-label="Abajo">↓</button><button data-dir="l" aria-label="Izquierda">←</button><button data-dir="r" aria-label="Derecha">→</button></div>
+    <div class="cr" id="drPoly"><select id="drWk" aria-label="Tipo de pared" style="flex:none;min-width:150px" title="Muro: se apoya en el centro de los muros. Tabique: arranca en las esquinas y caras interiores"><option value="">Muro</option><option value="obra">Tabique de obra</option><option value="pladur">Tabique de pladur</option></select><input type="number" id="drLen" inputmode="decimal" placeholder="Longitud (cm)" aria-label="Longitud de la pared en cm"><button data-dir="u" aria-label="Arriba">↑</button><button data-dir="d" aria-label="Abajo">↓</button><button data-dir="l" aria-label="Izquierda">←</button><button data-dir="r" aria-label="Derecha">→</button></div>
     <div class="cb"><select id="drType" aria-label="Tipo de estancia" style="flex:none;min-width:130px"></select><button data-d="undo">Quitar último punto</button><button data-d="close" class="pri">Cerrar estancia</button><button data-d="end">Terminar</button></div>
   </div>
   <div id="drBox" style="display:none"><label><span id="drL1">Ancho</span><input id="drI1" type="number" inputmode="decimal"></label><label id="drB2"><span>Largo</span><input id="drI2" type="number" inputmode="decimal"></label><em>cm</em><button data-ok>OK</button><button data-laser title="Conectar un medidor láser Bosch por Bluetooth">Conectar láser</button></div>
@@ -1689,7 +1689,7 @@ function drSnap(x,z){const tol=12/V.sc,last=DR&&DR.pts[DR.pts.length-1];let p=sn
   const k=hz?0:1,cand=[...DR.pts.map(q=>q[k]),...S.rooms.flatMap(r=>{const b=rb(r);return k?[b.z0,b.z1]:[b.x0,b.x1];})];let best=null;try{if(GM()&&S.wg)for(const n of S.wg.n){const c=k?n.z:n.x,lim=Math.max(tol,gNodeT(n)/2+.03);if(Math.abs(c-(k?z:x))<lim&&(best===null||Math.abs(c-(k?z:x))<Math.abs(best-(k?z:x))))best=c;}}catch(e){}
   if(best===null)for(const c of cand)if(Math.abs(c-(k?z:x))<tol&&(best===null||Math.abs(c-(k?z:x))<Math.abs(best-(k?z:x))))best=c;if(best!==null)p[k]=best;}
  if(DR&&DR.mode==='poly'){const tol=12/V.sc,last=DR.pts[DR.pts.length-1];const axes=last?[Math.abs(p[1]-last[1])<1e-6?0:1]:[0,1];for(const ax of axes){const v=drBandSnap(p,ax,tol);if(v!=null)p[ax]=v;}
-  DR.onG=false;try{const q=gSnapPt(x,z,last);if(q){p=q;DR.onG=true;}}catch(e){}}
+  DR.onG=false;try{const q=drWk()?gSnapFace(x,z,last):gSnapPtD(x,z,last);if(q){p=q;DR.onG=true;}}catch(e){}}
  return[mm(p[0]),mm(p[1])];}
 /* Piezas rectangulares de cada forma a partir del recuadro y la orientación */
 function shapeRects(mode,a,b,rot){const x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),z0=Math.min(a[1],b[1]),z1=Math.max(a[1],b[1]),W=x1-x0,L=z1-z0,cx=(x0+x1)/2,cz=(z0+z1)/2,hw=mm(W/2),hl=mm(L/2),r=((rot%4)+4)%4;let R;
@@ -4457,8 +4457,8 @@ const WPAT={};function wpat(g,k){const key=k+(EXP?'e':'')+INK;if(WPAT[key])retur
  return WPAT[key]=g.createPattern(c,'repeat');}
 function wRect(w){return w.ax==='x'?[w.a,w.c-w.t/2,w.b-w.a,w.t]:[w.c-w.t/2,w.a,w.t,w.b-w.a];}
 function gBand(w){const P=gArc(w),t=gT(w)/2,N=P.map((p,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1;return[-dz/l,dx/l];});return[...P.map((p,i)=>[p[0]+N[i][0]*t,p[1]+N[i][1]*t]),...P.map((p,i)=>[p[0]-N[i][0]*t,p[1]-N[i][1]*t]).reverse()];}
-function drawWallsK(g,sc){const arcs=new Set();for(const w of dwalls()){if(w.arc){if(arcs.has(w.arc))continue;arcs.add(w.arc);const gw=gW(w.arc);if(gw){const P=gBand(gw);g.beginPath();P.forEach(([x,z],i)=>i?g.lineTo(SX(x),SY(z)):g.moveTo(SX(x),SY(z)));g.closePath();if(w.k==='ext'||!w.k){g.fillStyle=EXP?'#a9a9a9':INK;g.fill();}else{g.fillStyle=wpat(g,w.k);g.fill();g.strokeStyle=EXP?'#555':INK;g.lineWidth=1;g.stroke();}}continue;}const P=dPoly(w,0,w.t);g.beginPath();P.forEach(([x,z],i)=>i?g.lineTo(SX(x),SY(z)):g.moveTo(SX(x),SY(z)));g.closePath();if(w.k==='ext'||!w.k){g.fillStyle=EXP?'#a9a9a9':INK;g.fill();}else{g.fillStyle=wpat(g,w.k);g.fill();g.strokeStyle=EXP?'#555':INK;g.lineWidth=1;g.stroke();}}
- for(const w of walls()){const[x,z,ww,hh]=wRect(w),X=SX(x),Y=SY(z),Wd=ww*sc,Hd=hh*sc;
+function drawWallsK(g,sc){const arcs=new Set();for(const w of dwalls().slice().sort((a,b)=>((a.k==='ext'||!a.k)?1:0)-((b.k==='ext'||!b.k)?1:0)||(a.t||0)-(b.t||0))){if(w.arc){if(arcs.has(w.arc))continue;arcs.add(w.arc);const gw=gW(w.arc);if(gw){const P=gBand(gw);g.beginPath();P.forEach(([x,z],i)=>i?g.lineTo(SX(x),SY(z)):g.moveTo(SX(x),SY(z)));g.closePath();if(w.k==='ext'||!w.k){g.fillStyle=EXP?'#a9a9a9':INK;g.fill();}else{g.fillStyle=wpat(g,w.k);g.fill();g.strokeStyle=EXP?'#555':INK;g.lineWidth=1;g.stroke();}}continue;}const P=dPoly(w,0,w.t);g.beginPath();P.forEach(([x,z],i)=>i?g.lineTo(SX(x),SY(z)):g.moveTo(SX(x),SY(z)));g.closePath();if(w.k==='ext'||!w.k){g.fillStyle=EXP?'#a9a9a9':INK;g.fill();}else{g.fillStyle=wpat(g,w.k);g.fill();g.strokeStyle=EXP?'#555':INK;g.lineWidth=1;g.stroke();}}
+ for(const w of walls().slice().sort((a,b)=>((a.k==='ext'||!a.k)?1:0)-((b.k==='ext'||!b.k)?1:0))){const[x,z,ww,hh]=wRect(w),X=SX(x),Y=SY(z),Wd=ww*sc,Hd=hh*sc;
   if(w.k==='ext'||!w.k){g.fillStyle=EXP?'#a9a9a9':INK;g.fillRect(X,Y,Wd,Hd);}
   else{g.fillStyle=wpat(g,w.k);g.fillRect(X,Y,Wd,Hd);g.strokeStyle=EXP?'#555':INK;g.lineWidth=1;g.strokeRect(X+.5,Y+.5,Wd-1,Hd-1);}}}
 /* ===================== Fase 2: paredes libres (nudos + paredes) =====================
@@ -5700,7 +5700,7 @@ function kitFill(){if(!S||!S.objs)return false;const before=JSON.stringify(S.obj
 
 /* «Estancia a escuadra»: si no cierras el contorno, las paredes trazadas se quedan como paredes sueltas (no se borran) */
 function drKeepOpen(){if(!DR||DR.mode!=='poly')return false;const P=DR.pts.slice();if(P.length<2){DR.pts=[];return false;}
- try{if(!GM()&&S.rooms.length){gConvert();}gInit();for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1];if(Math.hypot(b[0]-a[0],b[1]-a[1])<.02)continue;gLink(gPickW(a),gPickW(b),{});}gSync();reflow();rebuildAll();renderRoom();renderProps();commit();toast((P.length-1)+(P.length>2?' paredes guardadas':' pared guardada')+': puedes seguir dibujando o cerrarlas después');}catch(e){console.warn(e);}
+ try{if(!GM()&&S.rooms.length){gConvert();}gInit();gLinkChain(P,drWkProps());gSync();reflow();rebuildAll();renderRoom();renderProps();commit();toast((P.length-1)+(P.length>2?' paredes guardadas':' pared guardada')+': puedes seguir dibujando o cerrarlas después');}catch(e){console.warn(e);}
  DR.pts=[];DR.hov=null;redraw();return true;}
 /* Cotas interiores de estancias de paredes libres: toca la medida y escribe la nueva; se mueve la pared del final */
 function roomSideEdit(L,v){if(!GM())return toast('Para cambiar esta medida, toca la pared y cambia su longitud');const r=RM(L.room);if(!r)return;const P=quad(r),n=P.length,a=P[L.i],c=P[(L.i+1)%n],d=P[(L.i+2)%n],len=Math.hypot(c[0]-a[0],c[1]-a[1]),ux=(c[0]-a[0])/len,uz=(c[1]-a[1])/len,delta=v-len;
@@ -6185,7 +6185,7 @@ function freeWallCotas(g){if(!GM()||!S.wg)return;g.font='600 '+(10.5*CF).toFixed
 
 /* Detectar muros existentes al dibujar: el punto se lleva al eje del muro o a su esquina */
 function gNodeT(n){let t=0;for(const w of S.wg.w)if(w.a===n.id||w.b===n.id)t=Math.max(t,gT(w));return t;}
-function gSnapPt(x,z,last){if(!GM()||!S.wg||!S.wg.n.length)return null;const px=12/V.sc;let best=null,bd=1e9;
+function gSnapPtD(x,z,last){if(!GM()||!S.wg||!S.wg.n.length)return null;const px=12/V.sc;let best=null,bd=1e9;
  const hz0=last?Math.abs(x-last[0])>=Math.abs(z-last[1]):null;for(const n of S.wg.n){if(last&&(hz0?Math.abs(n.z-last[1]):Math.abs(n.x-last[0]))>.003)continue;const d=Math.hypot(n.x-x,n.z-z),lim=Math.max(px,gNodeT(n)/2+.03);if(d<=lim&&d<bd){bd=d;best=[n.x,n.z];}}if(best)return best;
  let bw=null,bp=null;for(const w of S.wg.w){if(w.bg)continue;const p=gProj(w,x,z),lim=gT(w)/2+Math.max(.02,6/V.sc);if(p.d<=lim&&(!bp||p.d<bp.d)){bw=w;bp=p;}}if(!bp)return null;
  // si venimos en ortogonal, conservar la coordenada del eje cuando el muro lo permite
@@ -6414,6 +6414,30 @@ function gnDetach(G){const w=WSEL&&WSEL.g!=null?gW(WSEL.g):null;if(!w||(w.a!==G.
 // al mover un extremo, las paredes casi rectas se quedan rectas (horizontal o vertical)
 function gOrtho(n,X,Z){if(typeof SHIFTK!=='undefined'&&SHIFTK)return[X,Z];const k=Math.tan(7*Math.PI/180);for(const w of S.wg.w){if(w.bg||(w.a!==n.id&&w.b!==n.id))continue;const o=gN(w.a===n.id?w.b:w.a);if(!o)continue;const dx=X-o.x,dz=Z-o.z;if(Math.abs(dx)<k*Math.abs(dz))X=o.x;else if(Math.abs(dz)<k*Math.abs(dx))Z=o.z;}return[mm(X),mm(Z)];}
 var SHIFTK=false;document.addEventListener('keydown',e=>{if(e.key==='Shift')SHIFTK=true;});document.addEventListener('keyup',e=>{if(e.key==='Shift')SHIFTK=false;});
+
+/* ===== Tipo de pared al dibujar: muro / tabique de obra / tabique de pladur ===== */
+function drWk(){const e=$('#drWk');return e?e.value:'';}
+function drWkProps(){const k=drWk();return k==='obra'?{k:'obra',t:S.ti||.1}:k==='pladur'?{k:'pladur',t:.075}:{};}
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='drWk'){S.drWk=e.target.value;try{localStorage.setItem('gkDrWk',e.target.value);}catch(_){}toast(e.target.value?'Tabique: se engancha a las esquinas y caras interiores de las paredes':'Muro: se engancha al centro de los muros');}});
+setTimeout(()=>{try{const v=localStorage.getItem('gkDrWk');if(v!=null&&$('#drWk'))$('#drWk').value=v;}catch(_){}},0);
+// para tabiques: enganche a esquinas interiores (vértices de las estancias) y a las caras de las paredes
+function gSnapFace(x,z,last){const px=12/V.sc,lim=Math.max(px,.06);let best=null,bd=1e9;const P=[];for(const r of S.rooms){const q=r.pg||(r.qd?quad(r):null);if(q)P.push(q);else{const b=rb(r);P.push([[b.x0,b.z0],[b.x1,b.z0],[b.x1,b.z1],[b.x0,b.z1]]);}}
+ const hz0=last?Math.abs(x-last[0])>=Math.abs(z-last[1]):null;
+ for(const q of P)for(const c of q){if(last&&(hz0?Math.abs(c[1]-last[1]):Math.abs(c[0]-last[0]))>.003)continue;const d=Math.hypot(c[0]-x,c[1]-z);if(d<=lim&&d<bd){bd=d;best=[c[0],c[1]];}}if(best)return best;
+ let bp=null;for(const q of P)for(let i=0;i<q.length;i++){const a=q[i],b=q[(i+1)%q.length],dx=b[0]-a[0],dz=b[1]-a[1],L2=dx*dx+dz*dz||1e-9;let t=((x-a[0])*dx+(z-a[1])*dz)/L2;if(t<0||t>1)continue;const X=a[0]+dx*t,Z=a[1]+dz*t,d=Math.hypot(X-x,Z-z);if(d<=lim&&(!bp||d<bp.d)){bp={x:X,z:Z,d,ax:Math.abs(dx)<1e-4?'v':Math.abs(dz)<1e-4?'h':''};}}
+ if(!bp)return null;if(last){if(hz0&&bp.ax==='v')return[bp.x,last[1]];if(!hz0&&bp.ax==='h')return[last[0],bp.z];}return[bp.x,bp.z];}
+// une una cadena de puntos al plano: los extremos que tocan un muro se alargan por su propia dirección hasta el eje del muro (sin desplazar la pared)
+function gResolveEnd(p,q){const G=S.wg,dx=p[0]-q[0],dz=p[1]-q[1],L=Math.hypot(dx,dz)||1,ux=dx/L,uz=dz/L;
+ // nodo en la misma línea
+ for(const n of G.n){const d=Math.hypot(n.x-p[0],n.z-p[1]);if(d<=Math.max(.02,gNodeT(n)/2+.03)&&Math.abs((n.x-q[0])*uz-(n.z-q[1])*ux)<.01)return n;}
+ // intersección de la línea de la pared nueva con el eje de un muro cercano (avanzando o retrocediendo como mucho el grosor)
+ let best=null;for(const w of G.w){if(w.bg)continue;const[A,B]=gSeg(w);if(!A||!B)continue;const vx=B.x-A.x,vz=B.z-A.z,M=Math.hypot(vx,vz)||1,den=ux*vz-uz*vx;if(Math.abs(den)/M<.2)continue;
+  const s=((A.x-p[0])*vz-(A.z-p[1])*vx)/den,t=((A.x-p[0])*uz-(A.z-p[1])*ux)/den,lim=gT(w)/2+.04;if(Math.abs(s)>lim)continue;const ext=t<0?-t*M:t>1?(t-1)*M:0;if(ext>.3)continue;
+  const cost=Math.abs(s)+ext*2;if(!best||cost<best.cost)best={w,s,t,X:p[0]+ux*s,Z:p[1]+uz*s,cost,ext};}
+ if(best){const{w,t,X,Z}=best;if(t>1e-3&&t<1-1e-3)return gSplit(w,X,Z);const e=gN(t<=.5?w.a:w.b);if(Math.hypot(e.x-X,e.z-Z)<.01)return e;const nn=gNew(mm(X),mm(Z));const pr={t:gT(w),k:gKind(w)};G.w.push(Object.assign({id:G.id++,a:e.id,b:nn.id},pr));return nn;}
+ return gPickW(p);}
+function gLinkChain(P,props){const N=P.length;const ids=[];for(let i=0;i<N;i++){let n;if(i===0)n=gResolveEnd(P[0],P[1]);else if(i===N-1)n=gResolveEnd(P[N-1],P[N-2]);else n=gPickW(P[i]);ids.push(n);}
+ for(let i=0;i<N-1;i++){const a=ids[i],b=ids[i+1];if(!a||!b||a.id===b.id)continue;gLink(a,b,Object.assign({},props||{}));}}
 
 }
 </script>
